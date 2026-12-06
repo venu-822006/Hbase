@@ -1,7 +1,20 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Search, Moon, Sun, RefreshCw, CheckCircle2, Command, Briefcase } from "lucide-react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { Search, Moon, Sun, RefreshCw, CheckCircle2, Command, Briefcase, Menu } from "lucide-react";
 import api from "../services/api";
+
+const ROUTE_TITLES = {
+  "/": "Executive 360",
+  "/customers": "Account Directory",
+  "/campaigns": "Voucher & Campaigns",
+  "/segmentation": "Predictive Studio",
+  "/suppliers": "Vendor Scorecards SRM",
+  "/service-desk": "Service & RMA Desk",
+  "/products": "Merchandise SKUs",
+  "/orders": "Invoiced Orders",
+  "/cancellations": "Returns Analytics",
+  "/warehouse": "Lakehouse Explorer",
+};
 
 const PERSONA_ROUTES = {
   "VP Retention Ops": "/",
@@ -10,8 +23,10 @@ const PERSONA_ROUTES = {
   "Data Architect": "/warehouse",
 };
 
-export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette }) {
+export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette, onToggleSidebar }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const activeRouteTitle = ROUTE_TITLES[location.pathname] || "Workspace";
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState("");
   const [persona, setPersona] = useState(
@@ -46,6 +61,19 @@ export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette }
   return (
     <header className="app-topbar">
       <div className="topbar-left">
+        <button
+          className="mobile-menu-btn"
+          onClick={onToggleSidebar}
+          aria-label="Toggle workspace navigation"
+        >
+          <Menu size={17} />
+        </button>
+
+        <div className="route-breadcrumb-pill" title="Active Workspace Module">
+          <span className="crumb-dot" />
+          <span>{activeRouteTitle}</span>
+        </div>
+
         {/* Global Search Bar (Triggers Command Palette) */}
         <div
           className="global-search-container clickable"

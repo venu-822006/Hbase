@@ -17,6 +17,19 @@
   flex-direction: column;
   min-width: 0;
   position: relative;
+  isolation: isolate;
+}
+
+.app-main-viewport::before {
+  content: "";
+  position: fixed;
+  top: -120px;
+  right: -80px;
+  width: 640px;
+  height: 460px;
+  background: radial-gradient(circle at 30% 30%, var(--ambient-glow-1), var(--ambient-glow-2) 50%, transparent 72%);
+  pointer-events: none;
+  z-index: -1;
 }
 
 .app-page-container {
@@ -25,7 +38,10 @@
   max-width: 1560px;
   width: 100%;
   margin: 0 auto;
-  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.route-transition-stage {
+  animation: routeEnter 0.28s var(--ease-out-expo) both;
 }
 
 /* ==========================================================================
@@ -39,9 +55,13 @@
   flex-direction: column;
   padding: 20px 14px;
   gap: 16px;
-  z-index: 20;
+  z-index: 40;
   flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
   box-shadow: 1px 0 3px rgba(0, 0, 0, 0.02);
+  transition: transform 0.28s var(--ease-out-expo), box-shadow 0.28s ease;
 }
 
 .sidebar-brand {
@@ -230,11 +250,21 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  position: relative;
 }
 
 .meta-dot.online {
   background-color: var(--success);
   box-shadow: 0 0 8px var(--success);
+}
+
+.meta-dot.online::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--success);
+  animation: pulseHalo 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
 .cluster-meta-sub {
@@ -281,18 +311,20 @@
    Topbar (Sticky Header & Quick Controls)
    ========================================================================== */
 .app-topbar {
-  height: 58px;
+  height: 60px;
   padding: 0 32px;
-  background-color: var(--card-bg);
+  background-color: var(--topbar-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
   position: sticky;
   top: 0;
-  z-index: 15;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  z-index: 25;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
 .topbar-left {
@@ -393,7 +425,17 @@
   height: 7px;
   border-radius: 50%;
   background-color: var(--success);
-  animation: pulseDot 2s ease-in-out infinite;
+  position: relative;
+  animation: pulseDot 2.2s ease-in-out infinite;
+}
+
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1.5px solid var(--success);
+  animation: pulseHalo 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
 .status-label {
@@ -587,15 +629,35 @@
   box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.22s var(--ease-out-expo), box-shadow 0.22s var(--ease-out-expo), border-color 0.22s ease;
   position: relative;
   overflow: hidden;
+  animation: staggerUp 0.44s var(--ease-out-expo) both;
 }
 
+.metrics-summary-grid .metric-box:nth-child(1) { animation-delay: 0ms; }
+.metrics-summary-grid .metric-box:nth-child(2) { animation-delay: 45ms; }
+.metrics-summary-grid .metric-box:nth-child(3) { animation-delay: 90ms; }
+.metrics-summary-grid .metric-box:nth-child(4) { animation-delay: 135ms; }
+
 .metric-box:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   box-shadow: var(--card-shadow-hover);
   border-color: var(--border-focus);
+}
+
+.metric-box:hover .metric-box-icon {
+  transform: scale(1.06);
+}
+
+.metric-box-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s var(--ease-out-expo);
 }
 
 .metric-accent-line {
@@ -621,15 +683,6 @@
   color: var(--text-muted);
 }
 
-.metric-box-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .metric-box-value {
   font-size: 32px;
   font-weight: 800;
@@ -638,6 +691,7 @@
   margin-bottom: 10px;
   line-height: 1;
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 .metric-box-footer {
@@ -820,6 +874,8 @@
 .spend-bar-fill {
   height: 100%;
   border-radius: var(--radius-pill);
+  transform-origin: left center;
+  animation: barGrowX 0.65s var(--ease-out-expo) both;
 }
 
 /* ==========================================================================
@@ -850,6 +906,10 @@
   white-space: nowrap;
 }
 
+.enterprise-data-table tbody tr {
+  transition: background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
 .enterprise-data-table td {
   padding: 12px 16px;
   border-bottom: 1px solid var(--border-subtle);
@@ -859,6 +919,7 @@
 
 .enterprise-data-table tbody tr:hover {
   background-color: var(--card-bg-subtle);
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 
 .code-identifier {
@@ -905,6 +966,17 @@
 .risk-meter-bar {
   height: 100%;
   border-radius: var(--radius-pill);
+  transform-origin: left center;
+  animation: barGrowX 0.55s var(--ease-out-expo) both;
+  transition: width 0.35s var(--ease-out-expo), background-color 0.2s ease;
+}
+
+.currency-num,
+.tabular-num,
+.risk-pct-value,
+.stat-highlight,
+.balance-sheet-val {
+  font-variant-numeric: tabular-nums;
 }
 
 .currency-num {
@@ -1201,14 +1273,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 9px 16px;
   border-radius: var(--radius-pill);
   background-color: var(--success-light);
   color: var(--success);
   border: 1px solid rgba(16, 185, 129, 0.3);
   font-size: 12px;
   font-weight: 600;
-  animation: fadeIn 0.15s ease-out;
+  animation: toastSlideIn 0.24s var(--ease-out-expo) both;
+  box-shadow: var(--card-shadow);
 }
 
 .app-footer {
@@ -1585,7 +1658,9 @@
 .attr-bar-fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  transition: width 0.25s ease;
+  transform-origin: left center;
+  animation: barGrowX 0.55s var(--ease-out-expo) both;
+  transition: width 0.35s var(--ease-out-expo);
 }
 
 /* Counterfactual Intervention Cards */
@@ -1621,5 +1696,118 @@
   .metric-box {
     box-shadow: none !important;
     break-inside: avoid;
+  }
+}
+
+/* ==========================================================================
+   Shimmer Skeletons, Active Breadcrumb & Responsive Drawer
+   ========================================================================== */
+.table-skeleton-wrap {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 20px 16px;
+  gap: 10px;
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  animation: fadeIn 0.25s ease both;
+}
+
+.skeleton-line {
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    var(--card-bg-subtle) 25%,
+    var(--border-color) 50%,
+    var(--card-bg-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.35s ease-in-out infinite;
+}
+
+.route-breadcrumb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--card-bg-subtle);
+  border: 1px solid var(--border-color);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+.route-breadcrumb-pill .crumb-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background-color: var(--card-bg-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  flex-shrink: 0;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .route-breadcrumb-pill {
+    display: none;
+  }
+
+  .app-topbar {
+    padding: 0 16px;
+  }
+
+  .app-page-container {
+    padding: 18px 16px 36px;
+  }
+
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    transform: translateX(-100%);
+    box-shadow: none;
+  }
+
+  .app-sidebar.mobile-open {
+    transform: translateX(0);
+    box-shadow: var(--modal-shadow);
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: 35;
+    animation: fadeIn 0.16s ease-out;
   }
 }

@@ -12,6 +12,8 @@ import {
   Database,
 } from "lucide-react";
 import api from "../services/api";
+import AnimatedNumber from "../components/AnimatedNumber";
+import TableSkeleton from "../components/TableSkeleton";
 
 const currFmt = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -58,6 +60,11 @@ export default function SuppliersPage() {
 
   useEffect(() => {
     loadData();
+    const onKey = (e) => {
+      if (e.key === "Escape") setSelectedVendor(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const openVendorDossier = (v, defaultAction = "PURCHASE_ORDER") => {
@@ -144,7 +151,9 @@ export default function SuppliersPage() {
               <Factory size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{summary?.vendorCount || 7} Partners</div>
+          <div className="metric-box-value">
+            <AnimatedNumber value={summary?.vendorCount || 7} /> Partners
+          </div>
           <div className="metric-box-footer">
             <span className="footer-code">{(summary?.totalSkusManaged || 4723).toLocaleString()} Active SKUs</span>
             <span className="footer-desc">100% mapped to catalog merchandise</span>
@@ -159,7 +168,12 @@ export default function SuppliersPage() {
               <DollarSign size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{compactCurr.format(summary?.totalVendorRevenue || 19426261)}</div>
+          <div className="metric-box-value">
+            <AnimatedNumber
+              value={summary?.totalVendorRevenue || 19426261}
+              formatter={(v) => compactCurr.format(v)}
+            />
+          </div>
           <div className="metric-box-footer">
             <span className="footer-code">Gross Wholesale + Retail</span>
             <span className="footer-desc">Verified settled sales contribution</span>
@@ -174,7 +188,12 @@ export default function SuppliersPage() {
               <ShieldCheck size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{summary?.avgSlaCompliancePct || 97.1}%</div>
+          <div className="metric-box-value">
+            <AnimatedNumber
+              value={summary?.avgSlaCompliancePct || 97.1}
+              formatter={(v) => `${v.toFixed(1)}%`}
+            />
+          </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--warning)" }}>
               Avg Return Defect: {summary?.avgDefectRatePct || 2.05}%
@@ -191,7 +210,9 @@ export default function SuppliersPage() {
               <ClipboardCheck size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{actionsLog.length}</div>
+          <div className="metric-box-value">
+            <AnimatedNumber value={actionsLog.length} />
+          </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--success)" }}>Committed to srm_vendor_po</span>
             <span className="footer-desc">Replenishment POs &amp; Defect Notices</span>
@@ -228,9 +249,7 @@ export default function SuppliersPage() {
           </div>
 
           {loading ? (
-            <div style={{ padding: "50px 20px", textAlign: "center", color: "var(--text-muted)" }}>
-              Computing supplier metrics across 4,723 SKUs...
-            </div>
+            <TableSkeleton rows={7} columns={8} />
           ) : (
             <div className="table-responsive-container" style={{ border: "none", borderRadius: 0 }}>
               <table className="enterprise-data-table">

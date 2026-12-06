@@ -1,28 +1,32 @@
 import { useState, useEffect } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import CommandPalette from "./CommandPalette";
 
 export default function Layout() {
+  const location = useLocation();
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem("crm_theme") || "light";
   });
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     localStorage.setItem("crm_theme", theme);
   }, [theme]);
 
-  // Global keyboard shortcut: Cmd+K / Ctrl+K / '/'
+  // Global keyboard shortcut: Cmd+K / Ctrl+K / '/' / Escape
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen((prev) => !prev);
-      } else if (e.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) {
+      } else if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
         e.preventDefault();
         setPaletteOpen(true);
+      } else if (e.key === "Escape") {
+        setSidebarOpen(false);
       }
     };
 
@@ -32,12 +36,16 @@ export default function Layout() {
 
   return (
     <div className={`app-shell ${theme === "dark" ? "theme-dark" : "theme-light"}`}>
-      <Sidebar />
+      {sidebarOpen && (
+        <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />
+      )}
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="app-main-viewport">
         <Topbar
           theme={theme}
           setTheme={setTheme}
+          onToggleSidebar={() => setSidebarOpen((o) => !o)}
           onOpenPalette={() => setPaletteOpen(true)}
           onSyncSuccess={() => {
             window.dispatchEvent(new Event("crm_data_synced"));
@@ -45,7 +53,9 @@ export default function Layout() {
         />
 
         <main className="app-page-container">
-          <Outlet />
+          <div key={location.pathname} className="route-transition-stage">
+            <Outlet />
+          </div>
         </main>
 
         <footer className="app-footer">

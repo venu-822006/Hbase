@@ -12,6 +12,7 @@ import {
   User,
 } from "lucide-react";
 import api from "../services/api";
+import TableSkeleton from "../components/TableSkeleton";
 
 const currFmt = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -225,9 +226,7 @@ export default function CancellationsPage() {
         </div>
 
         {loading ? (
-          <div style={{ padding: "60px 20px", textAlign: "center", color: "var(--text-muted)" }}>
-            Retrieving cancellation signals from HBase repository...
-          </div>
+          <TableSkeleton rows={8} columns={7} />
         ) : cancels.length === 0 ? (
           <div style={{ padding: "60px 20px", textAlign: "center", color: "var(--text-muted)" }}>
             No cancellation signals matched the search query.

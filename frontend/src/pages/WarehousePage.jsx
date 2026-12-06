@@ -51,6 +51,11 @@ export default function WarehousePage() {
     loadAll();
     // Run initial live HBase probe so the console immediately demonstrates live RegionServer reads
     runProbe("crm_customer", "C014095");
+    const onKey = (e) => {
+      if (e.key === "Escape") setInspectedId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const handleInspectDataset = async (datasetId) => {

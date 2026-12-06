@@ -15,6 +15,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import api from "../services/api";
+import TableSkeleton from "../components/TableSkeleton";
 
 const currFmt = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -57,17 +58,38 @@ export default function CustomersPage() {
   const [stageDraft, setStageDraft] = useState("Save Queue");
   const [savingOwner, setSavingOwner] = useState(false);
   const [toast, setToast] = useState("");
+  // Customer Comparison Tool State (up to 3 accounts)
+  const [selectedForCompare, setSelectedForCompare] = useState([]);
+  const [showCompareModal, setShowCompareModal] = useState(false);
+
+  const openCustomerDossier = (cust) => {
+    setSelectedCustomer(cust);
+    setOwnerDraft(cust.owner || "Priya Nair");
+    setStageDraft(cust.lifecycleStage || "Save Queue");
+    setDossierDetails(null);
+  };
 
   useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setSelectedCustomer(null);
+        setShowCompareModal(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     if (selectedCustomer?.customer_id) {
-      setOwnerDraft(selectedCustomer.owner || "Priya Nair");
-      setStageDraft(selectedCustomer.lifecycleStage || "Save Queue");
       api.getCustomerById(selectedCustomer.customer_id).then((data) => {
-        setDossierDetails(data);
-      }).catch(() => setDossierDetails(null));
-    } else {
-      setDossierDetails(null);
+        if (active) setDossierDetails(data);
+      }).catch(() => {
+        if (active) setDossierDetails(null);
+      });
     }
+    return () => { active = false; };
   }, [selectedCustomer]);
 
   const handleAssignOwner = async () => {
@@ -118,10 +140,6 @@ export default function CustomersPage() {
     setSelectedCustomer(null);
     setTimeout(() => setToast(""), 4500);
   };
-
-  // Customer Comparison Tool State (up to 3 accounts)
-  const [selectedForCompare, setSelectedForCompare] = useState([]);
-  const [showCompareModal, setShowCompareModal] = useState(false);
 
   useEffect(() => {
     const fetchCustomers = async () => {
@@ -353,6 +371,9 @@ export default function CustomersPage() {
           </div>
         </div>
 
+        {loading && displayed.length === 0 ? (
+          <TableSkeleton rows={8} columns={10} />
+        ) : (
         <div className="table-responsive-container" style={{ border: "none", borderRadius: "0" }}>
           <table className="enterprise-data-table">
             <thead>
@@ -443,7 +464,7 @@ export default function CustomersPage() {
                     <td>
                       <button
                         className="icon-action-btn"
-                        onClick={() => setSelectedCustomer(c)}
+                        onClick={() => openCustomerDossier(c)}
                         title="View Customer Dossier"
                       >
                         <Eye size={14} />
@@ -455,6 +476,7 @@ export default function CustomersPage() {
             </tbody>
           </table>
         </div>
+        )}
 
         <div className="pagination-bar">
           <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>

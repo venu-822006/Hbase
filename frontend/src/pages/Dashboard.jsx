@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import {
   Users,
   ShoppingBag,
-  TrendingUp,
   Flame,
   Zap,
   ArrowUpRight,
@@ -11,12 +10,10 @@ import {
   Send,
   CheckCircle2,
   Sliders,
-  Sparkles,
   Download,
   AlertTriangle,
   Activity,
   ShieldCheck,
-  Layers,
   Database,
 } from "lucide-react";
 import {
@@ -32,6 +29,7 @@ import {
   Cell,
 } from "recharts";
 import api from "../services/api";
+import AnimatedNumber from "../components/AnimatedNumber";
 
 const numFmt = new Intl.NumberFormat("en-IN");
 const currFmt = new Intl.NumberFormat("en-IN", {
@@ -124,6 +122,14 @@ export default function Dashboard() {
     fetchRisk();
   }, []);
 
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") setSelectedCustomer(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   // Fetch full details when inspecting a customer dossier
   useEffect(() => {
     if (selectedCustomer?.id) {
@@ -148,15 +154,17 @@ export default function Dashboard() {
     { segment: "Premium", count: 895, avgSpend: 4445 },
   ];
 
-  // Calculate Cumulative Revenue
-  let runningTotal = 0;
-  const chartData = rawMonthly.map((item) => {
-    runningTotal += item.revenue;
-    return {
+  // Calculate Cumulative Revenue immutably
+  const chartData = rawMonthly.reduce((acc, item) => {
+    const prev = acc.length > 0 ? acc[acc.length - 1]._cumulative : 0;
+    const cum = prev + item.revenue;
+    acc.push({
       month: item.month,
-      revenue: revenueMode === "cumulative" ? runningTotal : item.revenue,
-    };
-  });
+      revenue: revenueMode === "cumulative" ? cum : item.revenue,
+      _cumulative: cum,
+    });
+    return acc;
+  }, []);
 
   const defaultHighRiskAccounts = [
     { id: "C014095", country: "United Kingdom", seg: "Low value", risk: 89.2, clv: 420, recency: 382, orders: 1, campaign: "M002 Win-back 15% Off", campaignId: "M002" },
@@ -286,7 +294,9 @@ export default function Dashboard() {
               <Users size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{numFmt.format(customers)}</div>
+          <div className="metric-box-value">
+            <AnimatedNumber value={customers} />
+          </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--success)" }}>
               <ArrowUpRight size={13} /> +8.4% YoY Account Growth
@@ -304,7 +314,9 @@ export default function Dashboard() {
               <ShoppingBag size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{currFmt.format(revenue)}</div>
+          <div className="metric-box-value">
+            <AnimatedNumber value={revenue} formatter={(v) => currFmt.format(v)} />
+          </div>
           <div className="metric-box-footer">
             <span className="footer-code">
               <b>{numFmt.format(orders)}</b> Settled Invoices
@@ -323,7 +335,7 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="metric-box-value" style={{ color: "var(--danger)" }}>
-            {numFmt.format(highRisk)}
+            <AnimatedNumber value={highRisk} />
           </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--danger)" }}>
@@ -343,7 +355,8 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="metric-box-value" style={{ color: "var(--purple)" }}>
-            {mlMetrics.auc} <span style={{ fontSize: "16px", fontWeight: "600", color: "var(--text-muted)" }}>ROC-AUC</span>
+            <AnimatedNumber value={mlMetrics.auc} formatter={(v) => v.toFixed(3)} />{" "}
+            <span style={{ fontSize: "16px", fontWeight: "600", color: "var(--text-muted)" }}>ROC-AUC</span>
           </div>
           <div className="metric-box-footer">
             <span className="footer-code">

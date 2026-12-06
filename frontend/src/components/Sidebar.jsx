@@ -50,7 +50,7 @@ const PERSONA_META = {
   "Data Architect": { initials: "DA", dept: "HBase & ML Ops" },
 };
 
-export default function Sidebar() {
+export default function Sidebar({ isOpen = false, onClose }) {
   const [persona, setPersona] = useState(
     () => localStorage.getItem("apex_persona") || "VP Retention Ops"
   );
@@ -66,7 +66,7 @@ export default function Sidebar() {
   const meta = PERSONA_META[persona] || PERSONA_META["VP Retention Ops"];
 
   return (
-    <aside className="app-sidebar">
+    <aside className={`app-sidebar ${isOpen ? "mobile-open" : ""}`}>
       {/* Corporate Brand Header */}
       <div className="sidebar-brand">
         <div className="brand-icon-box" style={{ background: "linear-gradient(135deg, #2563eb, #4f46e5)" }}>
@@ -89,6 +89,7 @@ export default function Sidebar() {
                   key={path}
                   to={path}
                   end={path === "/"}
+                  onClick={() => onClose?.()}
                   className={({ isActive }) =>
                     `sidebar-nav-item ${isActive ? "active" : ""}`
                   }

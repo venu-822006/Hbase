@@ -10,6 +10,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import api from "../services/api";
+import AnimatedNumber from "../components/AnimatedNumber";
+import TableSkeleton from "../components/TableSkeleton";
 
 const currFmt = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -45,6 +47,11 @@ export default function ProductsPage() {
         if (res.categories) setCategories(res.categories);
       }
     });
+    const onKey = (e) => {
+      if (e.key === "Escape") setSelectedProduct(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   useEffect(() => {
@@ -142,7 +149,7 @@ export default function ProductsPage() {
             </div>
           </div>
           <div className="metric-box-value">
-            {summary ? summary.totalSkus?.toLocaleString() : "4,723"}
+            <AnimatedNumber value={summary ? summary.totalSkus : 4723} />
           </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--success)" }}>100% SKU Coverage</span>
@@ -159,7 +166,10 @@ export default function ProductsPage() {
             </div>
           </div>
           <div className="metric-box-value">
-            {summary ? `₹${numFmt.format(summary.totalRevenue)}` : "₹19.4M"}
+            <AnimatedNumber
+              value={summary ? summary.totalRevenue : 19426261}
+              formatter={(v) => `₹${numFmt.format(v)}`}
+            />
           </div>
           <div className="metric-box-footer">
             <span className="footer-code">963K positive sales lines</span>
@@ -176,7 +186,10 @@ export default function ProductsPage() {
             </div>
           </div>
           <div className="metric-box-value">
-            {summary ? numFmt.format(summary.totalUnitsSold) : "10.7M"}
+            <AnimatedNumber
+              value={summary ? summary.totalUnitsSold : 10665012}
+              formatter={(v) => numFmt.format(v)}
+            />
           </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--warning)" }}>
@@ -326,9 +339,7 @@ export default function ProductsPage() {
         </div>
 
         {loading ? (
-          <div style={{ padding: "60px 20px", textAlign: "center", color: "var(--text-muted)" }}>
-            Loading catalog records...
-          </div>
+          <TableSkeleton rows={8} columns={9} />
         ) : products.length === 0 ? (
           <div style={{ padding: "60px 20px", textAlign: "center", color: "var(--text-muted)" }}>
             No products matched the search criteria.

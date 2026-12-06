@@ -9,9 +9,10 @@ import {
   ChevronRight,
   Send,
   Database,
-  AlertCircle,
 } from "lucide-react";
 import api from "../services/api";
+import AnimatedNumber from "../components/AnimatedNumber";
+import TableSkeleton from "../components/TableSkeleton";
 
 const currFmt = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -46,6 +47,11 @@ export default function ServiceDeskPage() {
 
   useEffect(() => {
     fetchSummary();
+    const onKey = (e) => {
+      if (e.key === "Escape") setSelectedTicket(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const loadTickets = async () => {
@@ -153,7 +159,9 @@ export default function ServiceDeskPage() {
               <Headset size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{(summary?.totalRmaEvents || 7517).toLocaleString()}</div>
+          <div className="metric-box-value">
+            <AnimatedNumber value={summary?.totalRmaEvents || 7517} />
+          </div>
           <div className="metric-box-footer">
             <span className="footer-code">Joined with ML Churn Risk</span>
             <span className="footer-desc">Auto-prioritized by P1/P2/P3 SLA</span>
@@ -184,7 +192,7 @@ export default function ServiceDeskPage() {
             </div>
           </div>
           <div className="metric-box-value" style={{ color: "var(--success)" }}>
-            {summary?.ticketsResolved || 0}
+            <AnimatedNumber value={summary?.ticketsResolved || 0} />
           </div>
           <div className="metric-box-footer">
             <span className="footer-code">Persisted in srm_service_ticket</span>
@@ -271,6 +279,9 @@ export default function ServiceDeskPage() {
           </div>
         </div>
 
+        {loading && tickets.length === 0 ? (
+          <TableSkeleton rows={8} columns={8} />
+        ) : (
         <div className="table-responsive-container" style={{ border: "none", borderRadius: 0 }}>
           <table className="enterprise-data-table">
             <thead>
@@ -321,6 +332,7 @@ export default function ServiceDeskPage() {
             </tbody>
           </table>
         </div>
+        )}
 
         <div className="pagination-bar">
           <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
