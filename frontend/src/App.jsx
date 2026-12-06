@@ -8,6 +8,8 @@ import CancellationsPage from "./pages/CancellationsPage";
 import SegmentationPage from "./pages/SegmentationPage";
 import CampaignsPage from "./pages/CampaignsPage";
 import WarehousePage from "./pages/WarehousePage";
+import SuppliersPage from "./pages/SuppliersPage";
+import ServiceDeskPage from "./pages/ServiceDeskPage";
 
 import "./App.css";
 
@@ -23,6 +25,8 @@ function App() {
           <Route path="/cancellations" element={<CancellationsPage />} />
           <Route path="/segmentation" element={<SegmentationPage />} />
           <Route path="/campaigns" element={<CampaignsPage />} />
+          <Route path="/suppliers" element={<SuppliersPage />} />
+          <Route path="/service-desk" element={<ServiceDeskPage />} />
           <Route path="/warehouse" element={<WarehousePage />} />
         </Route>
       </Routes>

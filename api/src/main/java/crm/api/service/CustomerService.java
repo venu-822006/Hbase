@@ -23,6 +23,7 @@ public class CustomerService {
             String segment,
             String country,
             String risk,
+            String owner,
             String sortBy
     ) {
         List<Map<String, Object>> all = repository.getAllCustomers();
@@ -34,7 +35,8 @@ public class CustomerService {
                         String cid = String.valueOf(c.getOrDefault("cid", "")).toLowerCase();
                         String cntry = String.valueOf(c.getOrDefault("country", "")).toLowerCase();
                         String segStr = String.valueOf(c.getOrDefault("segment", "")).toLowerCase();
-                        if (!cid.contains(s) && !cntry.contains(s) && !segStr.contains(s)) return false;
+                        String ownStr = String.valueOf(c.getOrDefault("owner", "")).toLowerCase();
+                        if (!cid.contains(s) && !cntry.contains(s) && !segStr.contains(s) && !ownStr.contains(s)) return false;
                     }
                     if (segment != null && !segment.isBlank() && !"all".equalsIgnoreCase(segment)) {
                         String seg = String.valueOf(c.getOrDefault("segment", ""));
@@ -43,6 +45,10 @@ public class CustomerService {
                     if (country != null && !country.isBlank() && !"all".equalsIgnoreCase(country)) {
                         String cntry = String.valueOf(c.getOrDefault("country", ""));
                         if (!cntry.equalsIgnoreCase(country)) return false;
+                    }
+                    if (owner != null && !owner.isBlank() && !"all".equalsIgnoreCase(owner)) {
+                        String own = String.valueOf(c.getOrDefault("owner", ""));
+                        if (!own.equalsIgnoreCase(owner)) return false;
                     }
                     if (risk != null && !risk.isBlank() && !"all".equalsIgnoreCase(risk)) {
                         double churn = ((Number) c.getOrDefault("churnProb", 0.0)).doubleValue();
@@ -100,5 +106,9 @@ public class CustomerService {
 
     public Optional<Map<String, Object>> getCustomerById(String id) {
         return repository.getCustomerById(id);
+    }
+
+    public Optional<Map<String, Object>> updateOwnerAndStage(String cid, String owner, String lifecycleStage) {
+        return repository.assignCustomerOwner(cid, owner, lifecycleStage);
     }
 }

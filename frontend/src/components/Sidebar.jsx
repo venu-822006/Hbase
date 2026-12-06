@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -10,73 +11,115 @@ import {
   Layers,
   Server,
   Package,
+  Factory,
+  Headset,
 } from "lucide-react";
 
-const navLinks = [
-  { name: "Overview 360", path: "/", icon: LayoutDashboard, badge: "Live" },
-  { name: "Customer Directory", path: "/customers", icon: Users, badge: "5,721" },
-  { name: "Products & SKUs", path: "/products", icon: Package, badge: "4.7K" },
-  { name: "Predictive Studio", path: "/segmentation", icon: BrainCircuit, badge: "Reports" },
-  { name: "Retention & Vouchers", path: "/campaigns", icon: Megaphone, badge: "3,894" },
-  { name: "Invoiced Orders", path: "/orders", icon: ShoppingBag, badge: "34.2K" },
-  { name: "Returns & Signals", path: "/cancellations", icon: RotateCcw, badge: "7.5K" },
-  { name: "Warehouse & Lineage", path: "/warehouse", icon: Layers, badge: "8 Tiers" },
+const navSections = [
+  {
+    label: "REVENUE & CRM",
+    items: [
+      { name: "Executive 360", path: "/", icon: LayoutDashboard, badge: "Live" },
+      { name: "Account Directory", path: "/customers", icon: Users, badge: "5,721" },
+      { name: "Voucher & Campaigns", path: "/campaigns", icon: Megaphone, badge: "ROI" },
+      { name: "Predictive Studio", path: "/segmentation", icon: BrainCircuit, badge: "ML" },
+    ],
+  },
+  {
+    label: "SUPPLY CHAIN & SRM",
+    items: [
+      { name: "Vendor Scorecards", path: "/suppliers", icon: Factory, badge: "7" },
+      { name: "Service & RMA Desk", path: "/service-desk", icon: Headset, badge: "7.5K" },
+      { name: "Merchandise SKUs", path: "/products", icon: Package, badge: "4.7K" },
+      { name: "Invoiced Orders", path: "/orders", icon: ShoppingBag, badge: "34.2K" },
+    ],
+  },
+  {
+    label: "DATA OPS & TELEMETRY",
+    items: [
+      { name: "Returns Analytics", path: "/cancellations", icon: RotateCcw, badge: "18%" },
+      { name: "Lakehouse Explorer", path: "/warehouse", icon: Layers, badge: "Live" },
+    ],
+  },
 ];
 
+const PERSONA_META = {
+  "VP Retention Ops": { initials: "VR", dept: "CRM Growth & Churn" },
+  "Merchandise SRM": { initials: "MS", dept: "Vendor & Supply Chain" },
+  "Service RMA Lead": { initials: "SR", dept: "Customer Support SLA" },
+  "Data Architect": { initials: "DA", dept: "HBase & ML Ops" },
+};
+
 export default function Sidebar() {
+  const [persona, setPersona] = useState(
+    () => localStorage.getItem("apex_persona") || "VP Retention Ops"
+  );
+
+  useEffect(() => {
+    const handler = () => {
+      setPersona(localStorage.getItem("apex_persona") || "VP Retention Ops");
+    };
+    window.addEventListener("apex_persona_changed", handler);
+    return () => window.removeEventListener("apex_persona_changed", handler);
+  }, []);
+
+  const meta = PERSONA_META[persona] || PERSONA_META["VP Retention Ops"];
+
   return (
     <aside className="app-sidebar">
-      {/* Brand Header */}
+      {/* Corporate Brand Header */}
       <div className="sidebar-brand">
         <div className="brand-icon-box" style={{ background: "linear-gradient(135deg, #2563eb, #4f46e5)" }}>
           <Database size={18} color="#ffffff" />
         </div>
         <div className="brand-title-group">
-          <h2>APEX RETAIL</h2>
-          <span>NEXUS CRM CLOUD</span>
+          <h2>APEX COMMERCE</h2>
+          <span>UNIFIED CRM &amp; SRM SUITE</span>
         </div>
       </div>
 
-      {/* Navigation Menu */}
-      <div className="sidebar-section-label">PLATFORM MODULES</div>
-      <nav className="sidebar-nav-list">
-        {navLinks.map(({ name, path, icon: Icon, badge }) => (
-          <NavLink
-            key={path}
-            to={path}
-            end={path === "/"}
-            className={({ isActive }) =>
-              `sidebar-nav-item ${isActive ? "active" : ""}`
-            }
-          >
-            <div className="nav-icon-container">
-              <Icon size={16} />
-            </div>
-            <span className="nav-label">{name}</span>
-            {badge && <span className="nav-counter-tag">{badge}</span>}
-          </NavLink>
+      {/* Grouped Navigation */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "12px", overflowY: "auto" }}>
+        {navSections.map((section) => (
+          <div key={section.label} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+            <div className="sidebar-section-label">{section.label}</div>
+            <nav className="sidebar-nav-list">
+              {section.items.map(({ name, path, icon: Icon, badge }) => (
+                <NavLink
+                  key={path}
+                  to={path}
+                  end={path === "/"}
+                  className={({ isActive }) =>
+                    `sidebar-nav-item ${isActive ? "active" : ""}`
+                  }
+                >
+                  <div className="nav-icon-container">
+                    <Icon size={15} />
+                  </div>
+                  <span className="nav-label">{name}</span>
+                  {badge && <span className="nav-counter-tag">{badge}</span>}
+                </NavLink>
+              ))}
+            </nav>
+          </div>
         ))}
-      </nav>
+      </div>
 
       {/* Cluster Health Status */}
       <div className="cluster-health-card">
         <div className="cluster-header">
           <Server size={13} color="var(--primary)" />
-          <span>Cluster Infrastructure</span>
+          <span>Production Cluster</span>
         </div>
 
         <div className="portfolio-stat-rows">
           <div className="portfolio-stat-item">
-            <span className="stat-label">HBase Master</span>
-            <span className="stat-val" style={{ color: "var(--success)" }}>:16010 Online</span>
+            <span className="stat-label">HBase RegionServer</span>
+            <span className="stat-val" style={{ color: "var(--success)" }}>:16020 Active</span>
           </div>
           <div className="portfolio-stat-item">
-            <span className="stat-label">HDFS Lake</span>
-            <span className="stat-val">87.2 MB Staged</span>
-          </div>
-          <div className="portfolio-stat-item">
-            <span className="stat-label">At-Risk Accounts</span>
-            <span className="stat-val highlight-danger">2,402 Queued</span>
+            <span className="stat-label">Tables Managed</span>
+            <span className="stat-val">7 HBase Tables</span>
           </div>
         </div>
 
@@ -87,19 +130,16 @@ export default function Sidebar() {
             &lt;2ms SLA
           </span>
         </div>
-        <div className="cluster-meta-sub">
-          Apache HBase 2.5 • Hadoop 3.3 • Spark MLlib
-        </div>
       </div>
 
-      {/* Enterprise Operator Card */}
+      {/* Active Corporate Operator Card */}
       <div className="sidebar-user-card">
         <div className="user-avatar-initials" style={{ background: "linear-gradient(135deg, #2563eb, #3b82f6)", color: "#fff" }}>
-          AR
+          {meta.initials}
         </div>
         <div className="user-details">
-          <strong>Apex Retention Ops</strong>
-          <span>PROD · US-EAST-01</span>
+          <strong>{persona}</strong>
+          <span>{meta.dept}</span>
         </div>
       </div>
     </aside>

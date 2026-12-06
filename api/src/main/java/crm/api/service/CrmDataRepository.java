@@ -266,6 +266,19 @@ public class CrmDataRepository {
                         } else {
                             cust.put("recommendedCampaign", "M003 (Seasonal sale)");
                         }
+
+                        // Enterprise SaaS Account Ownership & Lifecycle Stage
+                        String[] owners = {"Priya Nair", "Arjun Mehta", "Elena Rostova", "David Kim"};
+                        cust.put("owner", owners[Math.abs(cid.hashCode()) % owners.length]);
+                        if (churn >= 0.6) {
+                            cust.put("lifecycleStage", "Save Queue");
+                        } else if ("Premium".equals(f.get(2))) {
+                            cust.put("lifecycleStage", "VIP Concierge");
+                        } else if (churn >= 0.3) {
+                            cust.put("lifecycleStage", "Watchlist");
+                        } else {
+                            cust.put("lifecycleStage", "Expansion Ready");
+                        }
                     }
                 }
             } catch (Exception e) {
@@ -370,12 +383,16 @@ public class CrmDataRepository {
                     });
                     byte[] country = r.getValue(Bytes.toBytes("profile"), Bytes.toBytes("country"));
                     byte[] firstOrder = r.getValue(Bytes.toBytes("profile"), Bytes.toBytes("first_order_date"));
+                    byte[] ownerVal = r.getValue(Bytes.toBytes("profile"), Bytes.toBytes("owner"));
+                    byte[] stageVal = r.getValue(Bytes.toBytes("profile"), Bytes.toBytes("stage"));
                     byte[] seg = r.getValue(Bytes.toBytes("ml"), Bytes.toBytes("segment"));
                     byte[] churn = r.getValue(Bytes.toBytes("ml"), Bytes.toBytes("churn_prob"));
                     byte[] clv = r.getValue(Bytes.toBytes("ml"), Bytes.toBytes("clv_pred"));
 
                     if (country != null) c.put("country", Bytes.toString(country));
                     if (firstOrder != null) c.put("firstOrderDate", Bytes.toString(firstOrder));
+                    if (ownerVal != null) c.put("owner", Bytes.toString(ownerVal));
+                    if (stageVal != null) c.put("lifecycleStage", Bytes.toString(stageVal));
                     if (seg != null) c.put("segment", Bytes.toString(seg));
                     if (churn != null) {
                         try { c.put("churnProb", Double.parseDouble(Bytes.toString(churn))); } catch (Exception ignored) {}
@@ -1073,5 +1090,57 @@ public class CrmDataRepository {
     private String valStr(Result r, String cf, String col) {
         byte[] b = r.getValue(Bytes.toBytes(cf), Bytes.toBytes(col));
         return b != null ? Bytes.toString(b) : "—";
+    }
+
+    public Connection getHBaseConnection() {
+        return hbaseConnection;
+    }
+
+    public boolean ensureTableExists(String tableName, String columnFamily) {
+        if (hbaseConnection == null || hbaseConnection.isClosed()) {
+            return false;
+        }
+        try (Admin admin = hbaseConnection.getAdmin()) {
+            TableName tn = TableName.valueOf(tableName);
+            if (!admin.tableExists(tn)) {
+                TableDescriptor desc = TableDescriptorBuilder.newBuilder(tn)
+                        .setColumnFamily(ColumnFamilyDescriptorBuilder.of(columnFamily))
+                        .build();
+                admin.createTable(desc);
+                log.info("Auto-provisioned enterprise HBase table '{}' with column family '{}'", tableName, columnFamily);
+            }
+            return true;
+        } catch (Exception e) {
+            log.warn("Could not verify/create HBase table {}: {}", tableName, e.getMessage());
+            return false;
+        }
+    }
+
+    public Optional<Map<String, Object>> assignCustomerOwner(String cid, String owner, String lifecycleStage) {
+        ensureInitialized();
+        Map<String, Object> cust = customerCache.get(cid);
+        if (cust == null) return Optional.empty();
+
+        if (owner != null && !owner.isBlank()) cust.put("owner", owner.trim());
+        if (lifecycleStage != null && !lifecycleStage.isBlank()) cust.put("lifecycleStage", lifecycleStage.trim());
+
+        boolean hbaseSaved = false;
+        if (isHBaseAvailable()) {
+            try (Table t = hbaseConnection.getTable(TableName.valueOf("crm_customer"))) {
+                Put p = new Put(Bytes.toBytes(cid));
+                if (owner != null && !owner.isBlank()) {
+                    p.addColumn(Bytes.toBytes("profile"), Bytes.toBytes("owner"), Bytes.toBytes(owner.trim()));
+                }
+                if (lifecycleStage != null && !lifecycleStage.isBlank()) {
+                    p.addColumn(Bytes.toBytes("profile"), Bytes.toBytes("stage"), Bytes.toBytes(lifecycleStage.trim()));
+                }
+                t.put(p);
+                hbaseSaved = true;
+            } catch (Exception e) {
+                log.warn("Failed to persist owner assignment to HBase for {}: {}", cid, e.getMessage());
+            }
+        }
+        cust.put("hbaseCommitted", hbaseSaved);
+        return Optional.of(new LinkedHashMap<>(cust));
     }
 }

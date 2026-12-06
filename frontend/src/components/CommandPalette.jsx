@@ -18,6 +18,8 @@ import {
   X,
   Package,
   Layers,
+  Factory,
+  Headset,
 } from "lucide-react";
 
 export default function CommandPalette({ isOpen, onClose, theme, setTheme, onSync }) {
@@ -74,6 +76,22 @@ export default function CommandPalette({ isOpen, onClose, theme, setTheme, onSyn
       sub: "Explore all 4,723 retail SKUs, units sold, revenue, and return rate",
       icon: Package,
       action: () => navigate("/products"),
+    },
+    {
+      id: "nav-suppliers",
+      category: "Navigation",
+      title: "Vendor Scorecards SRM",
+      sub: "7 Category Suppliers, SLA Compliance, PO Approvals & CAPA Audits",
+      icon: Factory,
+      action: () => navigate("/suppliers"),
+    },
+    {
+      id: "nav-service-desk",
+      category: "Navigation",
+      title: "Service & RMA Resolution Desk",
+      sub: "Triage 7,517 return & cancellation cases linked to ML churn risk",
+      icon: Headset,
+      action: () => navigate("/service-desk"),
     },
     {
       id: "nav-warehouse",

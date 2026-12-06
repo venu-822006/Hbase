@@ -22,12 +22,23 @@ const currFmt = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 });
 
+const ACCOUNT_OWNERS = ["Priya Nair", "Arjun Mehta", "Elena Rostova", "David Kim"];
+const LIFECYCLE_STAGES = [
+  "Save Queue",
+  "Executive Save",
+  "VIP Concierge",
+  "Watchlist",
+  "Expansion Ready",
+  "Retained",
+];
+
 export default function CustomersPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [segmentFilter, setSegmentFilter] = useState("ALL");
+  const [ownerFilter, setOwnerFilter] = useState("ALL");
   const [riskFilter, setRiskFilter] = useState(() => {
     const f = searchParams.get("filter");
     if (f === "high_risk") return "HIGH";
@@ -42,10 +53,15 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [dossierDetails, setDossierDetails] = useState(null);
+  const [ownerDraft, setOwnerDraft] = useState("Priya Nair");
+  const [stageDraft, setStageDraft] = useState("Save Queue");
+  const [savingOwner, setSavingOwner] = useState(false);
   const [toast, setToast] = useState("");
 
   useEffect(() => {
     if (selectedCustomer?.customer_id) {
+      setOwnerDraft(selectedCustomer.owner || "Priya Nair");
+      setStageDraft(selectedCustomer.lifecycleStage || "Save Queue");
       api.getCustomerById(selectedCustomer.customer_id).then((data) => {
         setDossierDetails(data);
       }).catch(() => setDossierDetails(null));
@@ -53,6 +69,35 @@ export default function CustomersPage() {
       setDossierDetails(null);
     }
   }, [selectedCustomer]);
+
+  const handleAssignOwner = async () => {
+    if (!selectedCustomer || savingOwner) return;
+    setSavingOwner(true);
+    try {
+      const res = await api.assignCustomerOwner(selectedCustomer.customer_id, {
+        owner: ownerDraft,
+        lifecycleStage: stageDraft,
+      });
+      setSelectedCustomer((prev) =>
+        prev ? { ...prev, owner: res.owner || ownerDraft, lifecycleStage: res.lifecycleStage || stageDraft } : prev
+      );
+      setCustomers((prev) =>
+        prev.map((c) =>
+          c.customer_id === selectedCustomer.customer_id
+            ? { ...c, owner: res.owner || ownerDraft, lifecycleStage: res.lifecycleStage || stageDraft }
+            : c
+        )
+      );
+      setToast(
+        `Assigned ${selectedCustomer.customer_id} to ${res.owner || ownerDraft} (${res.lifecycleStage || stageDraft}) · HBase synced`
+      );
+    } catch {
+      setToast(`Failed updating owner in HBase for ${selectedCustomer.customer_id}`);
+    } finally {
+      setSavingOwner(false);
+      setTimeout(() => setToast(""), 4500);
+    }
+  };
 
   const handleDispatchFromDossier = async () => {
     if (!selectedCustomer) return;
@@ -87,6 +132,7 @@ export default function CustomersPage() {
         search,
         segment: segmentFilter === "ALL" ? "" : segmentFilter,
         risk: riskFilter === "ALL" ? "" : riskFilter,
+        owner: ownerFilter === "ALL" ? "" : ownerFilter,
         sortBy,
       });
       setCustomers(res?.content || []);
@@ -96,7 +142,7 @@ export default function CustomersPage() {
     };
     const timer = setTimeout(fetchCustomers, 120);
     return () => clearTimeout(timer);
-  }, [page, pageSize, search, segmentFilter, riskFilter, sortBy]);
+  }, [page, pageSize, search, segmentFilter, ownerFilter, riskFilter, sortBy]);
 
   // Handle URL params on mount
   useEffect(() => {
@@ -129,12 +175,12 @@ export default function CustomersPage() {
   const handleExport = () => {
     const csvContent =
       "data:text/csv;charset=utf-8," +
-      ["customer_id,country,segment,churn_prob,clv_pred,monetary,recency,frequency"].join(",") +
+      ["customer_id,country,segment,owner,lifecycle_stage,churn_prob,clv_pred,monetary,recency,frequency"].join(",") +
       "\n" +
       displayed
         .map(
           (c) =>
-            `${c.customer_id},${c.country},${c.segment},${c.churn_prob},${c.clv_pred},${c.monetary},${c.recency},${c.frequency}`
+            `${c.customer_id},${c.country},${c.segment},"${c.owner || "Priya Nair"}","${c.lifecycleStage || "Save Queue"}",${c.churn_prob},${c.clv_pred},${c.monetary},${c.recency},${c.frequency}`
         )
         .join("\n");
     const encodedUri = encodeURI(csvContent);
@@ -239,8 +285,27 @@ export default function CustomersPage() {
             ))}
           </div>
 
-          {/* Sort Selector */}
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          {/* Owner & Sort Selectors */}
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <select
+              value={ownerFilter}
+              onChange={(e) => { setOwnerFilter(e.target.value); setPage(0); }}
+              style={{
+                padding: "6px 12px",
+                borderRadius: "var(--radius-pill)",
+                backgroundColor: "var(--card-bg-subtle)",
+                border: "1px solid var(--border-color)",
+                fontSize: "12px",
+                color: "var(--text-main)",
+                outline: "none",
+              }}
+            >
+              <option value="ALL">All Account Owners</option>
+              {ACCOUNT_OWNERS.map((owner) => (
+                <option key={owner} value={owner}>{owner}</option>
+              ))}
+            </select>
+
             <ArrowUpDown size={13} color="var(--text-muted)" />
             <select
               value={sortBy}
@@ -296,6 +361,7 @@ export default function CustomersPage() {
                 <th>Customer ID</th>
                 <th>Country</th>
                 <th>Segment</th>
+                <th>Owner & Stage</th>
                 <th>Health Score</th>
                 <th>Churn Risk</th>
                 <th>Projected CLV</th>
@@ -326,6 +392,16 @@ export default function CustomersPage() {
                     <td>{c.country}</td>
                     <td>
                       <span className="segment-chip">{c.segment}</span>
+                    </td>
+                    <td>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                        <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-main)" }}>
+                          {c.owner || "Priya Nair"}
+                        </span>
+                        <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                          {c.lifecycleStage || "Save Queue"}
+                        </span>
+                      </div>
                     </td>
                     <td>
                       <span
@@ -497,7 +573,9 @@ export default function CustomersPage() {
               <div>
                 <span className="eyebrow-badge">CUSTOMER PROFILE 360</span>
                 <h2>{selectedCustomer.customer_id}</h2>
-                <p>Location: {selectedCustomer.country} · Customer Tier: {selectedCustomer.segment}</p>
+                <p>
+                  Location: {selectedCustomer.country} · Tier: {selectedCustomer.segment} · Owner: {selectedCustomer.owner || "Priya Nair"} ({selectedCustomer.lifecycleStage || "Save Queue"})
+                </p>
               </div>
               <button className="dossier-close-btn" onClick={() => setSelectedCustomer(null)}>✕</button>
             </div>
@@ -539,6 +617,65 @@ export default function CustomersPage() {
             </div>
 
             <div className="dossier-action-section">
+              <div
+                style={{
+                  padding: "12px",
+                  borderRadius: "8px",
+                  backgroundColor: "var(--card-bg-subtle)",
+                  border: "1px solid var(--border-color)",
+                  marginBottom: "14px",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                  <strong style={{ fontSize: "12.5px" }}>Account Executive & Lifecycle Ownership</strong>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Persisted to HBase crm_customer</span>
+                </div>
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                  <select
+                    value={ownerDraft}
+                    onChange={(e) => setOwnerDraft(e.target.value)}
+                    style={{
+                      flex: "1 1 150px",
+                      padding: "7px 10px",
+                      borderRadius: "6px",
+                      backgroundColor: "var(--card-bg)",
+                      border: "1px solid var(--border-color)",
+                      fontSize: "12px",
+                      color: "var(--text-main)",
+                    }}
+                  >
+                    {ACCOUNT_OWNERS.map((o) => (
+                      <option key={o} value={o}>{o}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={stageDraft}
+                    onChange={(e) => setStageDraft(e.target.value)}
+                    style={{
+                      flex: "1 1 150px",
+                      padding: "7px 10px",
+                      borderRadius: "6px",
+                      backgroundColor: "var(--card-bg)",
+                      border: "1px solid var(--border-color)",
+                      fontSize: "12px",
+                      color: "var(--text-main)",
+                    }}
+                  >
+                    {LIFECYCLE_STAGES.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                  </select>
+                  <button
+                    className="secondary-button"
+                    disabled={savingOwner}
+                    onClick={handleAssignOwner}
+                    style={{ padding: "7px 12px", fontSize: "12px" }}
+                  >
+                    {savingOwner ? "Saving..." : "Assign Owner"}
+                  </button>
+                </div>
+              </div>
+
               <div className="action-rule-header">
                 <strong>Autonomous Playbook Recommendation</strong>
                 <span>Real-Time Matching</span>

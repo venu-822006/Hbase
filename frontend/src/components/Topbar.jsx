@@ -1,17 +1,37 @@
 import { useState } from "react";
-import { Search, Moon, Sun, RefreshCw, CheckCircle2, Command } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Search, Moon, Sun, RefreshCw, CheckCircle2, Command, Briefcase } from "lucide-react";
 import api from "../services/api";
 
+const PERSONA_ROUTES = {
+  "VP Retention Ops": "/",
+  "Merchandise SRM": "/suppliers",
+  "Service RMA Lead": "/service-desk",
+  "Data Architect": "/warehouse",
+};
+
 export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette }) {
+  const navigate = useNavigate();
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState("");
+  const [persona, setPersona] = useState(
+    () => localStorage.getItem("apex_persona") || "VP Retention Ops"
+  );
+
+  const handlePersonaChange = (newPersona) => {
+    setPersona(newPersona);
+    localStorage.setItem("apex_persona", newPersona);
+    window.dispatchEvent(new Event("apex_persona_changed"));
+    const target = PERSONA_ROUTES[newPersona];
+    if (target) navigate(target);
+  };
 
   const handleSync = async () => {
     setSyncing(true);
-    setSyncMsg("Synchronizing HBase lakehouse...");
+    setSyncMsg("Synchronizing HBase CRM & SRM lakehouse...");
     try {
       await api.triggerPipeline("sync");
-      setSyncMsg("HBase repository synchronized!");
+      setSyncMsg("CRM & SRM repository synchronized!");
       if (onSyncSuccess) onSyncSuccess();
     } catch {
       setSyncMsg("Intelligence store synchronized.");
@@ -34,17 +54,51 @@ export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette }
         >
           <Search size={14} className="search-icon" />
           <span className="search-placeholder">
-            Search accounts (C014095), products, risk tiers, reports...
+            Search accounts, vendors (VND-101), tickets, SKUs, actions...
           </span>
           <kbd className="shortcut-tag">⌘K</kbd>
         </div>
       </div>
 
       <div className="topbar-right">
-        {/* Live HBase Cluster Pill */}
-        <div className="status-indicator-pill" title="Apache HBase & HDFS Cluster Connected">
+        {/* Corporate Workspace Role Switcher */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            padding: "4px 10px",
+            borderRadius: "var(--radius-pill)",
+            backgroundColor: "var(--card-bg-subtle)",
+            border: "1px solid var(--border-color)",
+          }}
+          title="Switch Active Department Workspace View"
+        >
+          <Briefcase size={13} color="var(--primary)" />
+          <select
+            value={persona}
+            onChange={(e) => handlePersonaChange(e.target.value)}
+            style={{
+              background: "transparent",
+              border: "none",
+              outline: "none",
+              fontSize: "12px",
+              fontWeight: 600,
+              color: "var(--text-main)",
+              cursor: "pointer",
+            }}
+          >
+            <option value="VP Retention Ops">Role: VP Retention Ops</option>
+            <option value="Merchandise SRM">Role: Merchandise SRM</option>
+            <option value="Service RMA Lead">Role: Service RMA Lead</option>
+            <option value="Data Architect">Role: Data Architect</option>
+          </select>
+        </div>
+
+        {/* Live Cluster Pill */}
+        <div className="status-indicator-pill" title="Apache HBase 2.5 & HDFS Cluster Live">
           <span className="pulse-dot" />
-          <span className="status-label">HBASE LIVE · :16010</span>
+          <span className="status-label">PROD · HBASE</span>
         </div>
 
         {/* Command Palette Button */}
@@ -54,7 +108,7 @@ export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette }
           title="Quick navigation (⌘K)"
         >
           <Command size={14} />
-          <span>Quick Find</span>
+          <span>Find</span>
         </button>
 
         {/* Theme Switcher */}
@@ -81,7 +135,7 @@ export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette }
           className="action-btn-primary"
           onClick={handleSync}
           disabled={syncing}
-          title="Reload repository data and re-sync live HBase interactions"
+          title="Reload CRM & SRM repositories from HBase"
         >
           <RefreshCw size={13} className={syncing ? "spin-icon" : ""} />
           <span>{syncing ? "Syncing..." : "Sync Cluster"}</span>

@@ -50,13 +50,13 @@ export default function Layout() {
 
         <footer className="app-footer">
           <div className="footer-left">
-            <span><b>Apex Global Retail</b> · Nexus Commerce Intelligence & Big Data CRM</span>
+            <span><b>Apex Commerce Cloud</b> · Unified Enterprise CRM & SRM Suite</span>
             <span className="dot-divider">•</span>
             <span>Apache HBase 2.5 · Hadoop HDFS · Spark MLlib</span>
           </div>
           <div className="footer-right">
-            <span className="footer-status-tag">5,721 Accounts Profiled</span>
-            <span className="footer-status-tag">4,723 SKUs · 1.05M Events</span>
+            <span className="footer-status-tag">7 HBase Tables · 5,721 Accounts</span>
+            <span className="footer-status-tag">7 Suppliers · 7,517 RMA Cases</span>
           </div>
         </footer>
       </div>

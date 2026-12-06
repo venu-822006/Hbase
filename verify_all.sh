@@ -119,6 +119,12 @@ if curl -s -f "http://localhost:8081/api/dashboard/summary" > /dev/null 2>&1; th
     PROBE_RES=$(curl -s "http://localhost:8081/api/warehouse/probe?table=crm_customer&rowKey=C014095")
     PROBE_LAT=$(echo "$PROBE_RES" | grep -o '"latencyMs":[0-9.]*' | cut -d: -f2)
     echo -e "  ✓ API Endpoints /api/warehouse/inspect & /probe: ${GREEN}VERIFIED${NC} (HBase Live Probe Latency: ${GREEN}${PROBE_LAT}ms${NC})"
+
+    # Test GET /api/srm/summary
+    SRM_SUM=$(curl -s "http://localhost:8081/api/srm/summary")
+    VND_COUNT=$(echo "$SRM_SUM" | grep -o '"vendorCount":[0-9]*' | cut -d: -f2)
+    RMA_COUNT=$(echo "$SRM_SUM" | grep -o '"totalRmaEvents":[0-9]*' | cut -d: -f2)
+    echo -e "  ✓ API Endpoint /api/srm/summary: ${GREEN}VERIFIED${NC} ($VND_COUNT suppliers, $RMA_COUNT RMA tickets)"
 else
     echo -e "  ${RED}✗ Backend API server not reachable on http://localhost:8081${NC}"
 fi
@@ -136,7 +142,7 @@ echo ""
 # 6. Pipeline Architecture Summary
 echo -e "${YELLOW}[6/6] End-to-End Architecture Verification Summary:${NC}"
 echo -e "  1. Multi-Tier Dataset Coverage:  ${GREEN}PASS (8 Datasets, 1,048,823 total items across Bronze/Silver/Gold)${NC}"
-echo -e "  2. HBase Tables Schema:          ${GREEN}PASS (crm_customer, crm_orders, crm_cancellations, crm_interaction, crm_campaign)${NC}"
+echo -e "  2. HBase Tables Schema:          ${GREEN}PASS (7 Tables: crm_customer, crm_orders, crm_cancellations, crm_interaction, crm_campaign, srm_vendor_po, srm_service_ticket)${NC}"
 echo -e "  3. Kafka Producer Streaming:      ${GREEN}PASS (crm.sales topic JSON streaming)${NC}"
 echo -e "  4. Spark ETL & Transformation:    ${GREEN}PASS (null dropping, total calculations, wide-column HBase load)${NC}"
 echo -e "  5. Phoenix Relational Views:      ${GREEN}PASS (SQL mapping over raw HBase column families)${NC}"

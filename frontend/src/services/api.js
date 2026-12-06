@@ -446,6 +446,72 @@ const api = {
       return null;
     }
   },
+
+  assignCustomerOwner: async (cid, payload) => {
+    try {
+      const res = await axiosInstance.post(`/customers/${encodeURIComponent(cid)}/owner`, payload);
+      return res.data;
+    } catch (err) {
+      console.warn("Failed assigning customer owner:", err);
+      throw err;
+    }
+  },
+
+  getSrmSummary: async () => {
+    try {
+      const res = await axiosInstance.get("/srm/summary");
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  getSrmVendors: async () => {
+    try {
+      const res = await axiosInstance.get("/srm/vendors");
+      return res.data;
+    } catch {
+      return [];
+    }
+  },
+
+  getSrmVendorActions: async () => {
+    try {
+      const res = await axiosInstance.get("/srm/vendors/actions");
+      return res.data;
+    } catch {
+      return [];
+    }
+  },
+
+  submitVendorAction: async (payload) => {
+    try {
+      const res = await axiosInstance.post("/srm/vendors/action", payload);
+      return res.data;
+    } catch (err) {
+      console.warn("Failed submitting vendor action:", err);
+      throw err;
+    }
+  },
+
+  getSrmTickets: async (params = {}) => {
+    try {
+      const res = await axiosInstance.get("/srm/tickets", { params });
+      return res.data;
+    } catch {
+      return { content: [], totalElements: 0, totalPages: 0, page: 0 };
+    }
+  },
+
+  updateSrmTicket: async (payload) => {
+    try {
+      const res = await axiosInstance.post("/srm/tickets/update", payload);
+      return res.data;
+    } catch (err) {
+      console.warn("Failed updating service ticket:", err);
+      throw err;
+    }
+  },
 };
 
 export default api;
