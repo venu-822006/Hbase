@@ -50,6 +50,8 @@ public class CrmDataRepository {
     private final Map<String, Object> mlMetricsCache = new ConcurrentHashMap<>();
 
     private volatile boolean initialized = false;
+    private volatile boolean cachedHBaseUp = false;
+    private volatile long lastHBaseCheckMs = 0L;
 
     @Autowired
     public CrmDataRepository(@org.springframework.lang.Nullable Connection hbaseConnection) {
@@ -73,6 +75,7 @@ public class CrmDataRepository {
         cancellationsCache.clear();
         campaignsCache.clear();
         offersCache.clear();
+        interactionsCache.clear();
         productsCache.clear();
         productCodeIndex.clear();
         mlMetricsCache.clear();
@@ -83,6 +86,8 @@ public class CrmDataRepository {
         loadProducts();
 
         // If HBase is active, supplement with live HBase data
+        cachedHBaseUp = false;
+        lastHBaseCheckMs = 0L;
         if (isHBaseAvailable()) {
             syncFromHBase();
         }
@@ -94,11 +99,20 @@ public class CrmDataRepository {
 
     public boolean isHBaseAvailable() {
         if (hbaseConnection == null || hbaseConnection.isClosed()) {
+            cachedHBaseUp = false;
             return false;
         }
+        long now = System.currentTimeMillis();
+        if (now - lastHBaseCheckMs < 15_000L) {
+            return cachedHBaseUp;
+        }
         try (Admin admin = hbaseConnection.getAdmin()) {
-            return admin.tableExists(TableName.valueOf("crm_customer"));
+            cachedHBaseUp = admin.tableExists(TableName.valueOf("crm_customer"));
+            lastHBaseCheckMs = now;
+            return cachedHBaseUp;
         } catch (Exception e) {
+            cachedHBaseUp = false;
+            lastHBaseCheckMs = now;
             return false;
         }
     }
@@ -363,6 +377,12 @@ public class CrmDataRepository {
                 log.warn("Error reading feedback_offers.csv: {}", e.getMessage());
             }
         }
+
+        // Pre-sort orders and cancellations descending by timestamp once for fast pagination
+        ordersCache.sort((a, b) -> String.valueOf(b.getOrDefault("ts14", ""))
+                .compareTo(String.valueOf(a.getOrDefault("ts14", ""))));
+        cancellationsCache.sort((a, b) -> String.valueOf(b.getOrDefault("ts14", ""))
+                .compareTo(String.valueOf(a.getOrDefault("ts14", ""))));
     }
 
     private void syncFromHBase() {
@@ -670,7 +690,7 @@ public class CrmDataRepository {
         d3.put("recordCount", (long) ordersCache.size());
         d3.put("size", "1.38 MB");
         d3.put("format", "HBase Column Family: info");
-        d3.put("schema", "cid_timestamp_invoice [RowKey], info:cid, info:ts14, info:invoice, info:amount, info:items");
+        d3.put("schema", "cid#timestamp#invoice [RowKey], info:cid, info:ts14, info:invoice, info:amount, info:items");
         d3.put("description", "Settled order facts with composite row keys ensuring idempotent batch and streaming ingestion.");
         datasets.add(d3);
 
@@ -957,19 +977,46 @@ public class CrmDataRepository {
             case "ds-interactions-log": {
                 hbaseTable = "crm_interaction";
                 headers.addAll(Arrays.asList("rowKey", "activity:type", "activity:campaign", "activity:channel", "activity:status", "activity:notes"));
+                // Include recent session campaign dispatches first, then live HBase scan with meaningful fallback labels
                 if (isHBaseAvailable()) {
                     try (Table t = hbaseConnection.getTable(TableName.valueOf("crm_interaction"))) {
-                        Scan scan = new Scan().setLimit(safeLimit);
+                        Scan scan = new Scan().setCaching(200).setLimit(250);
+                        List<Map<String, Object>> dispatchRows = new ArrayList<>();
+                        List<Map<String, Object>> returnSignalRows = new ArrayList<>();
                         try (ResultScanner scanner = t.getScanner(scan)) {
                             for (Result r : scanner) {
+                                String rk = Bytes.toString(r.getRow());
+                                String typ = valStr(r, "activity", "type");
+                                String camp = valStr(r, "activity", "campaign");
+                                String chan = valStr(r, "activity", "channel");
+                                String status = valStr(r, "activity", "status");
+                                String notes = valStr(r, "activity", "notes");
+                                String amt = valStr(r, "activity", "amount");
+
                                 Map<String, Object> row = new LinkedHashMap<>();
-                                row.put("rowKey", Bytes.toString(r.getRow()));
-                                row.put("activity:type", valStr(r, "activity", "type"));
-                                row.put("activity:campaign", valStr(r, "activity", "campaign"));
-                                row.put("activity:channel", valStr(r, "activity", "channel"));
-                                row.put("activity:status", valStr(r, "activity", "status"));
-                                row.put("activity:notes", valStr(r, "activity", "notes"));
-                                sampleRows.add(row);
+                                row.put("rowKey", rk);
+                                row.put("activity:type", typ);
+                                if ("cancellation".equalsIgnoreCase(typ) && "—".equals(camp)) {
+                                    row.put("activity:campaign", "RMA_RETURN");
+                                    row.put("activity:channel", "ORDER_STREAM");
+                                    row.put("activity:status", "LOGGED");
+                                    row.put("activity:notes", !"—".equals(amt) ? "Return event amount: ₹" + amt : "Cancellation signal recorded");
+                                    if (returnSignalRows.size() < safeLimit) returnSignalRows.add(row);
+                                } else {
+                                    row.put("activity:campaign", camp);
+                                    row.put("activity:channel", chan);
+                                    row.put("activity:status", status);
+                                    row.put("activity:notes", notes);
+                                    dispatchRows.add(row);
+                                }
+                            }
+                            for (Map<String, Object> dr : dispatchRows) {
+                                if (sampleRows.size() >= safeLimit) break;
+                                sampleRows.add(dr);
+                            }
+                            for (Map<String, Object> rr : returnSignalRows) {
+                                if (sampleRows.size() >= safeLimit) break;
+                                sampleRows.add(rr);
                             }
                             hbaseScanned = true;
                             sourceEngine = "Live Apache HBase RegionServer Scan (crm_interaction)";
@@ -981,10 +1028,10 @@ public class CrmDataRepository {
                         Map<String, Object> row = new LinkedHashMap<>();
                         row.put("rowKey", it.get("rowKey"));
                         row.put("activity:type", it.get("type"));
-                        row.put("activity:campaign", it.get("campaign"));
-                        row.put("activity:channel", it.get("channel"));
-                        row.put("activity:status", it.get("status"));
-                        row.put("activity:notes", it.get("notes"));
+                        row.put("activity:campaign", it.getOrDefault("campaign", "RMA_RETURN"));
+                        row.put("activity:channel", it.getOrDefault("channel", "ORDER_STREAM"));
+                        row.put("activity:status", it.getOrDefault("status", "LOGGED"));
+                        row.put("activity:notes", it.getOrDefault("notes", "Return signal recorded"));
                         sampleRows.add(row);
                     });
                 }

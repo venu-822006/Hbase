@@ -31,12 +31,29 @@ export default function CancellationsPage() {
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedCancel, setSelectedCancel] = useState(null);
+  const [inspectMeta, setInspectMeta] = useState({ customer: null, probe: null, loading: false });
 
   useEffect(() => {
     api.getCancellationStats().then((res) => {
       if (res) setStats(res);
     });
+    const onKey = (e) => {
+      if (e.key === "Escape") setSelectedCancel(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  const openCancelInspect = async (canc) => {
+    setSelectedCancel(canc);
+    const rk = `${canc.customer_id}#${canc.ts14 || canc.date?.replace(/[- :]/g, "").slice(0, 14)}#${canc.invoice}`;
+    setInspectMeta({ customer: null, probe: null, loading: true });
+    const [cust, probe] = await Promise.all([
+      api.getCustomerById(canc.customer_id).catch(() => null),
+      api.probeHBaseRow("crm_cancellations", rk).catch(() => null),
+    ]);
+    setInspectMeta({ customer: cust, probe, loading: false });
+  };
 
   useEffect(() => {
     const fetchCancels = async () => {
@@ -54,7 +71,8 @@ export default function CancellationsPage() {
       setLoading(false);
     };
 
-    const timer = setTimeout(fetchCancels, 120);
+    const delay = search ? 140 : 0;
+    const timer = setTimeout(fetchCancels, delay);
     return () => clearTimeout(timer);
   }, [page, pageSize, search]);
 
@@ -250,7 +268,7 @@ export default function CancellationsPage() {
                   <tr
                     key={`${c.invoice}-${c.customer_id}-${c.ts14}`}
                     style={{ cursor: "pointer" }}
-                    onClick={() => setSelectedCancel(c)}
+                    onClick={() => openCancelInspect(c)}
                   >
                     <td>
                       <span className="code-identifier" style={{ color: "var(--danger)", backgroundColor: "var(--danger-light)" }}>
@@ -273,7 +291,7 @@ export default function CancellationsPage() {
                         className="dispatch-action-tag"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setSelectedCancel(c);
+                          openCancelInspect(c);
                         }}
                       >
                         Inspect
@@ -312,7 +330,7 @@ export default function CancellationsPage() {
               <button className="dossier-close-btn" onClick={() => setSelectedCancel(null)}>✕</button>
             </div>
 
-            <div className="dossier-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+            <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
               <div className="dossier-stat">
                 <span className="stat-sublabel">Refund / Reversal Value</span>
                 <span className="stat-highlight" style={{ color: "var(--danger)" }}>
@@ -320,19 +338,48 @@ export default function CancellationsPage() {
                 </span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">ML Churn Signal</span>
-                <span className="stat-highlight" style={{ color: "var(--warning)" }}>+34% Risk Lift</span>
+                <span className="stat-sublabel">ML Churn Risk</span>
+                <span className="stat-highlight" style={{ color: "var(--warning)" }}>
+                  {inspectMeta.customer ? `${Math.round((inspectMeta.customer.churnProb || 0) * 100)}% (${inspectMeta.customer.segment})` : "+34% Risk Lift"}
+                </span>
               </div>
             </div>
 
             <div className="dossier-action-section">
               <div className="action-rule-header">
                 <strong>HBase Composite RowKey Mapping</strong>
-                <span className="badge-tag danger">crm_cancellations · info</span>
+                <span className="badge-tag danger">
+                  crm_cancellations {inspectMeta.probe?.latencyMs ? `· ${inspectMeta.probe.latencyMs}ms` : ""}
+                </span>
               </div>
-              <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--primary)", margin: "6px 0 12px" }}>
-                {selectedCancel.customer_id}_{selectedCancel.ts14 || selectedCancel.date?.replace(/[- :]/g, "").slice(0, 14)}_{selectedCancel.invoice}
+              <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--primary)", margin: "6px 0 12px", wordBreak: "break-all" }}>
+                {selectedCancel.customer_id}#{selectedCancel.ts14 || selectedCancel.date?.replace(/[- :]/g, "").slice(0, 14)}#{selectedCancel.invoice}
               </p>
+
+              {inspectMeta.loading ? (
+                <TableSkeleton rows={3} columns={4} />
+              ) : inspectMeta.probe?.cells?.length > 0 && (
+                <div className="table-responsive-container" style={{ maxHeight: "170px", marginBottom: "12px" }}>
+                  <table className="enterprise-data-table">
+                    <thead>
+                      <tr>
+                        <th>Family</th>
+                        <th>Qualifier</th>
+                        <th>Live Cell Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {inspectMeta.probe.cells.map((cell, i) => (
+                        <tr key={`${cell.qualifier}-${i}`}>
+                          <td><span className="badge-tag danger">{cell.family}</span></td>
+                          <td style={{ fontFamily: "var(--font-mono)", fontWeight: 700 }}>{cell.qualifier}</td>
+                          <td style={{ fontFamily: "var(--font-mono)", color: "var(--danger)" }}>{cell.value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
 
               <div style={{ display: "flex", gap: "10px", justifyContent: "space-between" }}>
                 <button

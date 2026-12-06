@@ -34,12 +34,6 @@ public class OrderService {
                     if (maxAmount != null && amt > maxAmount) return false;
                     return true;
                 })
-                .sorted((a, b) -> {
-                    // Newest timestamp first
-                    String tA = String.valueOf(a.getOrDefault("ts14", ""));
-                    String tB = String.valueOf(b.getOrDefault("ts14", ""));
-                    return tB.compareTo(tA);
-                })
                 .collect(Collectors.toList());
 
         int total = filtered.size();

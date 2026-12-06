@@ -79,7 +79,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
       </div>
 
       {/* Grouped Navigation */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "12px", overflowY: "auto" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "12px", flex: "1 1 auto", minHeight: 0, overflowY: "auto" }}>
         {navSections.map((section) => (
           <div key={section.label} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             <div className="sidebar-section-label">{section.label}</div>

@@ -886,7 +886,7 @@ export default function CampaignsPage() {
               <button className="dossier-close-btn" onClick={() => setShowReportModal(false)}>✕</button>
             </div>
 
-            <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
+            <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))" }}>
               <div className="dossier-stat">
                 <span className="stat-sublabel">Total Outlay</span>
                 <span className="stat-highlight" style={{ fontSize: "16px", color: "var(--primary)" }}>{currFmt.format(alloc.totalImplementationCost)}</span>

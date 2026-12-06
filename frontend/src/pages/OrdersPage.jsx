@@ -39,12 +39,29 @@ export default function OrdersPage() {
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [inspectMeta, setInspectMeta] = useState({ customer: null, probe: null, loading: false });
 
   useEffect(() => {
     api.getOrderStats().then((res) => {
       if (res) setStats(res);
     });
+    const onKey = (e) => {
+      if (e.key === "Escape") setSelectedOrder(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  const openOrderInspect = async (ord) => {
+    setSelectedOrder(ord);
+    const rk = `${ord.customer_id}#${ord.ts14 || ord.date?.replace(/[- :]/g, "").slice(0, 14)}#${ord.invoice}`;
+    setInspectMeta({ customer: null, probe: null, loading: true });
+    const [cust, probe] = await Promise.all([
+      api.getCustomerById(ord.customer_id).catch(() => null),
+      api.probeHBaseRow("crm_orders", rk).catch(() => null),
+    ]);
+    setInspectMeta({ customer: cust, probe, loading: false });
+  };
 
   useEffect(() => {
     let minAmount = null;
@@ -73,7 +90,8 @@ export default function OrdersPage() {
       setLoading(false);
     };
 
-    const timer = setTimeout(fetchOrders, 120);
+    const delay = search ? 140 : 0;
+    const timer = setTimeout(fetchOrders, delay);
     return () => clearTimeout(timer);
   }, [page, pageSize, search, amountFilter]);
 
@@ -280,7 +298,7 @@ export default function OrdersPage() {
                   <tr
                     key={`${o.invoice}-${o.customer_id}`}
                     style={{ cursor: "pointer" }}
-                    onClick={() => setSelectedOrder(o)}
+                    onClick={() => openOrderInspect(o)}
                   >
                     <td>
                       <span className="code-identifier">#{o.invoice}</span>
@@ -303,7 +321,7 @@ export default function OrdersPage() {
                         className="dispatch-action-tag"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setSelectedOrder(o);
+                          openOrderInspect(o);
                         }}
                       >
                         Inspect
@@ -342,7 +360,7 @@ export default function OrdersPage() {
               <button className="dossier-close-btn" onClick={() => setSelectedOrder(null)}>✕</button>
             </div>
 
-            <div className="dossier-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+            <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
               <div className="dossier-stat">
                 <span className="stat-sublabel">Invoiced Amount</span>
                 <span className="stat-highlight" style={{ color: "var(--success)" }}>
@@ -353,16 +371,51 @@ export default function OrdersPage() {
                 <span className="stat-sublabel">Purchased Quantity</span>
                 <span className="stat-highlight">{selectedOrder.items} units</span>
               </div>
+              {inspectMeta.customer && (
+                <div className="dossier-stat">
+                  <span className="stat-sublabel">Account Tier · Country</span>
+                  <span className="stat-highlight" style={{ fontSize: "14px" }}>
+                    {inspectMeta.customer.segment} · {inspectMeta.customer.country}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="dossier-action-section">
               <div className="action-rule-header">
                 <strong>HBase Composite RowKey Mapping</strong>
-                <span className="badge-tag info">crm_orders · info</span>
+                <span className="badge-tag info">
+                  crm_orders {inspectMeta.probe?.latencyMs ? `· ${inspectMeta.probe.latencyMs}ms` : ""}
+                </span>
               </div>
-              <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--primary)", margin: "6px 0 12px" }}>
-                {selectedOrder.customer_id}_{selectedOrder.ts14 || selectedOrder.date?.replace(/[- :]/g, "").slice(0, 14)}_{selectedOrder.invoice}
+              <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--primary)", margin: "6px 0 12px", wordBreak: "break-all" }}>
+                {selectedOrder.customer_id}#{selectedOrder.ts14 || selectedOrder.date?.replace(/[- :]/g, "").slice(0, 14)}#{selectedOrder.invoice}
               </p>
+
+              {inspectMeta.loading ? (
+                <TableSkeleton rows={3} columns={4} />
+              ) : inspectMeta.probe?.cells?.length > 0 && (
+                <div className="table-responsive-container" style={{ maxHeight: "170px", marginBottom: "12px" }}>
+                  <table className="enterprise-data-table">
+                    <thead>
+                      <tr>
+                        <th>Family</th>
+                        <th>Qualifier</th>
+                        <th>Live Cell Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {inspectMeta.probe.cells.map((cell, i) => (
+                        <tr key={`${cell.qualifier}-${i}`}>
+                          <td><span className="badge-tag info">{cell.family}</span></td>
+                          <td style={{ fontFamily: "var(--font-mono)", fontWeight: 700 }}>{cell.qualifier}</td>
+                          <td style={{ fontFamily: "var(--font-mono)", color: "var(--success)" }}>{cell.value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
 
               <div style={{ display: "flex", gap: "10px", justifyContent: "space-between" }}>
                 <button

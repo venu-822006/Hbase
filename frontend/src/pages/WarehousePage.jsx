@@ -16,6 +16,7 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import api from "../services/api";
+import TableSkeleton from "../components/TableSkeleton";
 
 export default function WarehousePage() {
   const [lineage, setLineage] = useState(null);
@@ -305,11 +306,9 @@ export default function WarehousePage() {
         </div>
 
         {loading ? (
-          <div style={{ padding: "50px 20px", textAlign: "center", color: "var(--text-muted)" }}>
-            Loading warehouse catalog from HBase &amp; HDFS...
-          </div>
+          <TableSkeleton rows={6} columns={5} />
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(330px, 1fr))", gap: "16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "16px" }}>
             {filteredDatasets.map((d) => (
               <div
                 key={d.id}
@@ -543,12 +542,10 @@ export default function WarehousePage() {
             </div>
 
             {inspectLoading ? (
-              <div style={{ padding: "50px 20px", textAlign: "center", color: "var(--text-muted)" }}>
-                Streaming live rows &amp; column metadata from storage engine...
-              </div>
+              <TableSkeleton rows={6} columns={5} />
             ) : inspectData ? (
               <>
-                <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
+                <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
                   <div className="dossier-stat">
                     <span className="stat-sublabel">Total Stored Records</span>
                     <span className="stat-highlight" style={{ fontSize: "16px" }}>

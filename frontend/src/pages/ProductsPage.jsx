@@ -73,7 +73,8 @@ export default function ProductsPage() {
       setLoading(false);
     };
 
-    const timer = setTimeout(fetchProducts, 120);
+    const delay = search ? 140 : 0;
+    const timer = setTimeout(fetchProducts, delay);
     return () => clearTimeout(timer);
   }, [page, pageSize, search, selectedCategory, sortBy, sortDir]);
 

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
  */
 export default function AnimatedNumber({
   value = 0,
-  duration = 500,
+  duration = 220,
   formatter = (n) => Math.round(n).toLocaleString("en-IN"),
   className = "",
   style,

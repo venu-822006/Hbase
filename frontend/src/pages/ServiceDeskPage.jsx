@@ -72,7 +72,8 @@ export default function ServiceDeskPage() {
   };
 
   useEffect(() => {
-    const timer = setTimeout(loadTickets, 120);
+    const delay = search ? 140 : 0;
+    const timer = setTimeout(loadTickets, delay);
     return () => clearTimeout(timer);
   }, [page, statusFilter, priorityFilter, search]);
 
@@ -360,7 +361,7 @@ export default function ServiceDeskPage() {
               <button className="dossier-close-btn" onClick={() => setSelectedTicket(null)}>✕</button>
             </div>
 
-            <div className="dossier-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
+            <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
               <div className="dossier-stat">
                 <span className="stat-sublabel">Refund Exposure</span>
                 <span className="stat-highlight" style={{ fontSize: "16px", color: "var(--danger)" }}>
@@ -387,7 +388,7 @@ export default function ServiceDeskPage() {
                 <span className="badge-tag info">Atomic HBase Put</span>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "10px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "10px", marginBottom: "10px" }}>
                 <div>
                   <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block", marginBottom: "3px" }}>Case Status</span>
                   <select

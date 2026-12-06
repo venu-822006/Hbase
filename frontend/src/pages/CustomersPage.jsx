@@ -54,6 +54,8 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [dossierDetails, setDossierDetails] = useState(null);
+  const [dossierLoading, setDossierLoading] = useState(false);
+  const [dossierTab, setDossierTab] = useState("orders");
   const [ownerDraft, setOwnerDraft] = useState("Priya Nair");
   const [stageDraft, setStageDraft] = useState("Save Queue");
   const [savingOwner, setSavingOwner] = useState(false);
@@ -67,6 +69,8 @@ export default function CustomersPage() {
     setOwnerDraft(cust.owner || "Priya Nair");
     setStageDraft(cust.lifecycleStage || "Save Queue");
     setDossierDetails(null);
+    setDossierLoading(true);
+    setDossierTab("orders");
   };
 
   useEffect(() => {
@@ -84,9 +88,15 @@ export default function CustomersPage() {
     let active = true;
     if (selectedCustomer?.customer_id) {
       api.getCustomerById(selectedCustomer.customer_id).then((data) => {
-        if (active) setDossierDetails(data);
+        if (active) {
+          setDossierDetails(data);
+          setDossierLoading(false);
+        }
       }).catch(() => {
-        if (active) setDossierDetails(null);
+        if (active) {
+          setDossierDetails(null);
+          setDossierLoading(false);
+        }
       });
     }
     return () => { active = false; };
@@ -158,7 +168,8 @@ export default function CustomersPage() {
       setTotalElements(res?.totalElements || (res?.content?.length || 0));
       setLoading(false);
     };
-    const timer = setTimeout(fetchCustomers, 120);
+    const delay = search ? 140 : 0;
+    const timer = setTimeout(fetchCustomers, delay);
     return () => clearTimeout(timer);
   }, [page, pageSize, search, segmentFilter, ownerFilter, riskFilter, sortBy]);
 
@@ -508,7 +519,7 @@ export default function CustomersPage() {
               <button className="dossier-close-btn" onClick={() => setShowCompareModal(false)}>✕</button>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: `repeat(${comparedCustomersData.length}, 1fr)`, gap: "16px", marginBottom: "20px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: "16px", marginBottom: "20px" }}>
               {comparedCustomersData.map((c) => {
                 const health = calculateHealthScore(c);
                 const riskPct = Math.round((c.churn_prob || 0) * 100);
@@ -732,24 +743,88 @@ export default function CustomersPage() {
                 </button>
               </div>
 
-              {dossierDetails && (
+              {dossierLoading ? (
                 <div style={{ marginTop: "16px", borderTop: "1px solid var(--border-color)", paddingTop: "12px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                    <span style={{ fontSize: "12px", fontWeight: "700", color: "var(--text-main)" }}>
-                      HBase Activity Log ({dossierDetails.orders?.length || 0} Orders, {dossierDetails.cancellations?.length || 0} Cancels, {dossierDetails.interactions?.length || 0} Interactions)
-                    </span>
+                  <TableSkeleton rows={3} columns={4} />
+                </div>
+              ) : dossierDetails && (
+                <div style={{ marginTop: "16px", borderTop: "1px solid var(--border-color)", paddingTop: "12px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "10px" }}>
+                    <div className="view-mode-toggle">
+                      <button
+                        className={`toggle-option ${dossierTab === "orders" ? "selected" : ""}`}
+                        onClick={() => setDossierTab("orders")}
+                      >
+                        Orders ({dossierDetails.orders?.length || 0})
+                      </button>
+                      <button
+                        className={`toggle-option ${dossierTab === "cancels" ? "selected" : ""}`}
+                        onClick={() => setDossierTab("cancels")}
+                      >
+                        Returns ({dossierDetails.cancellations?.length || 0})
+                      </button>
+                      <button
+                        className={`toggle-option ${dossierTab === "interactions" ? "selected" : ""}`}
+                        onClick={() => setDossierTab("interactions")}
+                      >
+                        Dispatches ({dossierDetails.interactions?.length || 0})
+                      </button>
+                    </div>
                     <span className="panel-header-pill">HBase Real-Time</span>
                   </div>
-                  <div style={{ maxHeight: "120px", overflowY: "auto", fontSize: "11.5px" }}>
-                    {dossierDetails.interactions && dossierDetails.interactions.length > 0 ? (
-                      dossierDetails.interactions.slice(0, 3).map((it, idx) => (
-                        <div key={idx} style={{ padding: "4px 0", borderBottom: "1px dashed var(--border-color)", display: "flex", justifyContent: "space-between" }}>
-                          <span style={{ color: "var(--accent)", fontWeight: "600" }}>{it.type} ({it.campaign || it.channel || "Dispatch"})</span>
-                          <span style={{ color: "var(--text-muted)" }}>{it.formattedDate || it.timestamp}</span>
-                        </div>
-                      ))
-                    ) : (
-                      <p style={{ margin: "4px 0", color: "var(--text-muted)" }}>No previous campaign dispatches recorded for this account.</p>
+
+                  <div style={{ maxHeight: "170px", overflowY: "auto", fontSize: "12px", border: "1px solid var(--border-color)", borderRadius: "8px", padding: "6px 10px", background: "var(--card-bg)" }}>
+                    {dossierTab === "orders" && (
+                      dossierDetails.orders && dossierDetails.orders.length > 0 ? (
+                        dossierDetails.orders.slice(0, 15).map((ord, idx) => (
+                          <div key={`${ord.invoice}-${idx}`} style={{ padding: "6px 0", borderBottom: "1px dashed var(--border-color)", display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                            <span>
+                              <strong style={{ fontFamily: "var(--font-mono)", color: "var(--primary)" }}>#{ord.invoice}</strong>
+                              <span style={{ color: "var(--text-muted)", marginLeft: "8px" }}>{ord.formattedDate || ord.ts14}</span>
+                            </span>
+                            <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, color: "var(--success)" }}>
+                              {ord.items} items · {currFmt.format(ord.amount || 0)}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>No invoiced orders recorded in crm_orders.</p>
+                      )
+                    )}
+
+                    {dossierTab === "cancels" && (
+                      dossierDetails.cancellations && dossierDetails.cancellations.length > 0 ? (
+                        dossierDetails.cancellations.slice(0, 15).map((cn, idx) => (
+                          <div key={`${cn.invoice}-${idx}`} style={{ padding: "6px 0", borderBottom: "1px dashed var(--border-color)", display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                            <span>
+                              <strong style={{ fontFamily: "var(--font-mono)", color: "var(--danger)" }}>#{cn.invoice}</strong>
+                              <span style={{ color: "var(--text-muted)", marginLeft: "8px" }}>{cn.formattedDate || cn.ts14}</span>
+                            </span>
+                            <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, color: "var(--danger)" }}>
+                              -{currFmt.format(Math.abs(cn.amount || 0))}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>Zero cancellation/return friction events on this account.</p>
+                      )
+                    )}
+
+                    {dossierTab === "interactions" && (
+                      dossierDetails.interactions && dossierDetails.interactions.length > 0 ? (
+                        dossierDetails.interactions.slice(0, 15).map((it, idx) => (
+                          <div key={`${it.rowKey}-${idx}`} style={{ padding: "6px 0", borderBottom: "1px dashed var(--border-color)", display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                            <span style={{ color: "var(--accent)", fontWeight: "600" }}>
+                              {it.type} ({it.campaign || it.channel || "Dispatch"})
+                            </span>
+                            <span style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
+                              {it.formattedDate || it.timestamp}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>No manual campaign dispatches logged yet for this account.</p>
+                      )
                     )}
                   </div>
                 </div>

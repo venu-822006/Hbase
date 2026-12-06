@@ -81,6 +81,7 @@ export default function Dashboard() {
   const [revenueMode, setRevenueMode] = useState("monthly");
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [dossierDetails, setDossierDetails] = useState(null);
+  const [dossierTab, setDossierTab] = useState("orders");
   const [actionNotice, setActionNotice] = useState("");
   const [highRiskAccounts, setHighRiskAccounts] = useState([]);
 
@@ -132,13 +133,17 @@ export default function Dashboard() {
 
   // Fetch full details when inspecting a customer dossier
   useEffect(() => {
+    let active = true;
     if (selectedCustomer?.id) {
       api.getCustomerById(selectedCustomer.id)
-        .then((data) => setDossierDetails(data))
-        .catch(() => setDossierDetails(null));
-    } else {
-      setDossierDetails(null);
+        .then((data) => {
+          if (active) setDossierDetails(data);
+        })
+        .catch(() => {
+          if (active) setDossierDetails(null);
+        });
     }
+    return () => { active = false; };
   }, [selectedCustomer]);
 
   const customers = summary?.customers || 5721;
@@ -683,26 +688,79 @@ export default function Dashboard() {
             {/* HBase Activity Stream */}
             {dossierDetails && (
               <div style={{ marginTop: "16px", borderTop: "1px solid var(--border-color)", paddingTop: "12px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                  <span style={{ fontSize: "12px", fontWeight: "700", color: "var(--text-main)" }}>
-                    HBase Activity Log ({dossierDetails.orders?.length || 0} Orders, {dossierDetails.cancellations?.length || 0} Cancels, {dossierDetails.interactions?.length || 0} Dispatches)
-                  </span>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "10px" }}>
+                  <div className="view-mode-toggle">
+                    <button
+                      className={`toggle-option ${dossierTab === "orders" ? "selected" : ""}`}
+                      onClick={() => setDossierTab("orders")}
+                    >
+                      Orders ({dossierDetails.orders?.length || 0})
+                    </button>
+                    <button
+                      className={`toggle-option ${dossierTab === "cancels" ? "selected" : ""}`}
+                      onClick={() => setDossierTab("cancels")}
+                    >
+                      Returns ({dossierDetails.cancellations?.length || 0})
+                    </button>
+                    <button
+                      className={`toggle-option ${dossierTab === "interactions" ? "selected" : ""}`}
+                      onClick={() => setDossierTab("interactions")}
+                    >
+                      Dispatches ({dossierDetails.interactions?.length || 0})
+                    </button>
+                  </div>
                   <span className="panel-header-pill">HBase Real-Time</span>
                 </div>
-                <div style={{ maxHeight: "140px", overflowY: "auto", fontSize: "11.5px" }}>
-                  {dossierDetails.interactions && dossierDetails.interactions.length > 0 ? (
-                    dossierDetails.interactions.map((it, idx) => (
-                      <div key={idx} style={{ padding: "6px 0", borderBottom: "1px dashed var(--border-color)", display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "var(--primary)", fontWeight: "600" }}>
-                          {it.type} ({it.campaign || "M002"}) · Row: {it.rowKey}
-                        </span>
-                        <span style={{ color: "var(--text-muted)" }}>{it.formattedDate || it.timestamp}</span>
-                      </div>
-                    ))
-                  ) : (
-                    <p style={{ margin: "4px 0", color: "var(--text-muted)" }}>
-                      No prior campaign dispatches recorded in table crm_interaction for this account.
-                    </p>
+                <div style={{ maxHeight: "160px", overflowY: "auto", fontSize: "12px", border: "1px solid var(--border-color)", borderRadius: "8px", padding: "6px 10px" }}>
+                  {dossierTab === "orders" && (
+                    dossierDetails.orders && dossierDetails.orders.length > 0 ? (
+                      dossierDetails.orders.slice(0, 15).map((ord, idx) => (
+                        <div key={`${ord.invoice}-${idx}`} style={{ padding: "6px 0", borderBottom: "1px dashed var(--border-color)", display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                          <span>
+                            <strong style={{ fontFamily: "var(--font-mono)", color: "var(--primary)" }}>#{ord.invoice}</strong>
+                            <span style={{ color: "var(--text-muted)", marginLeft: "8px" }}>{ord.formattedDate || ord.ts14}</span>
+                          </span>
+                          <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, color: "var(--success)" }}>
+                            {ord.items} items · {currFmt.format(ord.amount || 0)}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>No invoiced orders recorded in crm_orders.</p>
+                    )
+                  )}
+                  {dossierTab === "cancels" && (
+                    dossierDetails.cancellations && dossierDetails.cancellations.length > 0 ? (
+                      dossierDetails.cancellations.slice(0, 15).map((cn, idx) => (
+                        <div key={`${cn.invoice}-${idx}`} style={{ padding: "6px 0", borderBottom: "1px dashed var(--border-color)", display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                          <span>
+                            <strong style={{ fontFamily: "var(--font-mono)", color: "var(--danger)" }}>#{cn.invoice}</strong>
+                            <span style={{ color: "var(--text-muted)", marginLeft: "8px" }}>{cn.formattedDate || cn.ts14}</span>
+                          </span>
+                          <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, color: "var(--danger)" }}>
+                            -{currFmt.format(Math.abs(cn.amount || 0))}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>Zero cancellation events on this account.</p>
+                    )
+                  )}
+                  {dossierTab === "interactions" && (
+                    dossierDetails.interactions && dossierDetails.interactions.length > 0 ? (
+                      dossierDetails.interactions.map((it, idx) => (
+                        <div key={`${it.rowKey}-${idx}`} style={{ padding: "6px 0", borderBottom: "1px dashed var(--border-color)", display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                          <span style={{ color: "var(--primary)", fontWeight: "600" }}>
+                            {it.type} ({it.campaign || "M002"}) · {it.rowKey}
+                          </span>
+                          <span style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>{it.formattedDate || it.timestamp}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>
+                        No prior campaign dispatches recorded in crm_interaction for this account.
+                      </p>
+                    )
                   )}
                 </div>
               </div>

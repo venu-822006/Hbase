@@ -66,7 +66,13 @@ public class CampaignController {
     }
 
     @GetMapping("/interactions")
-    public ResponseEntity<?> getInteractions(@RequestParam(required = false) String cid) {
-        return ResponseEntity.ok(campaignService.getInteractions(cid));
+    public ResponseEntity<?> getInteractions(
+            @RequestParam(required = false) String cid,
+            @RequestParam(defaultValue = "100") int limit) {
+        java.util.List<java.util.Map<String, Object>> list = campaignService.getInteractions(cid);
+        if ((cid == null || cid.isBlank() || "all".equalsIgnoreCase(cid)) && limit > 0 && list.size() > limit) {
+            return ResponseEntity.ok(list.subList(0, Math.min(limit, 500)));
+        }
+        return ResponseEntity.ok(list);
     }
 }

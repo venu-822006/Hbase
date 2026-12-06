@@ -104,6 +104,7 @@ export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette, 
         >
           <Briefcase size={13} color="var(--primary)" />
           <select
+            className="topbar-persona-select"
             value={persona}
             onChange={(e) => handlePersonaChange(e.target.value)}
             style={{
@@ -114,6 +115,7 @@ export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette, 
               fontWeight: 600,
               color: "var(--text-main)",
               cursor: "pointer",
+              textOverflow: "ellipsis",
             }}
           >
             <option value="VP Retention Ops">Role: VP Retention Ops</option>

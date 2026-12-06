@@ -386,7 +386,7 @@ export default function SuppliersPage() {
               <button className="dossier-close-btn" onClick={() => setSelectedVendor(null)}>✕</button>
             </div>
 
-            <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
+            <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))" }}>
               <div className="dossier-stat">
                 <span className="stat-sublabel">Sourced GMV</span>
                 <span className="stat-highlight" style={{ fontSize: "15px", color: "var(--success)" }}>{currFmt.format(selectedVendor.totalRevenue)}</span>
@@ -448,7 +448,7 @@ export default function SuppliersPage() {
                 <span className="badge-tag info">Atomic Commit</span>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px", marginBottom: "10px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "10px", marginBottom: "10px" }}>
                 <div>
                   <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block", marginBottom: "3px" }}>Action Type</span>
                   <select

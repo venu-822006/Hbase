@@ -41,7 +41,7 @@
 }
 
 .route-transition-stage {
-  animation: routeEnter 0.28s var(--ease-out-expo) both;
+  animation: routeEnter 0.16s var(--ease-out-expo) both;
 }
 
 /* ==========================================================================
@@ -54,14 +54,15 @@
   display: flex;
   flex-direction: column;
   padding: 20px 14px;
-  gap: 16px;
+  gap: 14px;
   z-index: 40;
   flex-shrink: 0;
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-y: auto;
   box-shadow: 1px 0 3px rgba(0, 0, 0, 0.02);
-  transition: transform 0.28s var(--ease-out-expo), box-shadow 0.28s ease;
+  transition: transform 0.24s var(--ease-out-expo), box-shadow 0.24s ease;
 }
 
 .sidebar-brand {
@@ -311,8 +312,8 @@
    Topbar (Sticky Header & Quick Controls)
    ========================================================================== */
 .app-topbar {
-  height: 60px;
-  padding: 0 32px;
+  min-height: 60px;
+  padding: 8px 28px;
   background-color: var(--topbar-glass);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -320,7 +321,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   position: sticky;
   top: 0;
   z-index: 25;
@@ -330,8 +331,9 @@
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 16px;
-  flex: 1;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .app-brand-badge {
@@ -369,8 +371,10 @@
   background-color: var(--card-bg-subtle);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-pill);
-  padding: 7px 16px;
-  max-width: 420px;
+  padding: 7px 14px;
+  flex: 1 1 160px;
+  min-width: 110px;
+  max-width: 340px;
   width: 100%;
   transition: all 0.15s ease;
 }
@@ -407,7 +411,8 @@
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .status-indicator-pill {
@@ -518,6 +523,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  flex-wrap: wrap;
   gap: 20px;
   margin-bottom: 24px;
   padding: 22px 28px;
@@ -629,16 +635,16 @@
   box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
-  transition: transform 0.22s var(--ease-out-expo), box-shadow 0.22s var(--ease-out-expo), border-color 0.22s ease;
+  transition: transform 0.2s var(--ease-out-expo), box-shadow 0.2s var(--ease-out-expo), border-color 0.2s ease;
   position: relative;
   overflow: hidden;
-  animation: staggerUp 0.44s var(--ease-out-expo) both;
+  animation: staggerUp 0.22s var(--ease-out-expo) both;
 }
 
 .metrics-summary-grid .metric-box:nth-child(1) { animation-delay: 0ms; }
-.metrics-summary-grid .metric-box:nth-child(2) { animation-delay: 45ms; }
-.metrics-summary-grid .metric-box:nth-child(3) { animation-delay: 90ms; }
-.metrics-summary-grid .metric-box:nth-child(4) { animation-delay: 135ms; }
+.metrics-summary-grid .metric-box:nth-child(2) { animation-delay: 25ms; }
+.metrics-summary-grid .metric-box:nth-child(3) { animation-delay: 50ms; }
+.metrics-summary-grid .metric-box:nth-child(4) { animation-delay: 75ms; }
 
 .metric-box:hover {
   transform: translateY(-3px);
@@ -733,6 +739,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  flex-wrap: wrap;
   gap: 16px;
   margin-bottom: 20px;
 }
@@ -763,10 +770,12 @@
 
 /* View Mode Toggles */
 .view-mode-toggle {
-  display: flex;
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   background-color: var(--card-bg-subtle);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-lg);
   padding: 3px;
   gap: 2px;
 }
@@ -882,9 +891,16 @@
    Enterprise Data Table
    ========================================================================== */
 .table-responsive-container {
-  overflow-x: auto;
+  overflow: auto;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
+}
+
+.table-responsive-container thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: var(--card-bg-subtle);
 }
 
 .enterprise-data-table {
@@ -1049,17 +1065,43 @@
   max-width: 680px;
   max-height: 90vh;
   overflow-y: auto;
-  animation: slideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: slideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   padding: 28px;
+}
+
+.dossier-dialog .enterprise-data-table td,
+.dossier-dialog .enterprise-data-table th {
+  white-space: normal;
+  word-break: break-word;
+  max-width: 260px;
 }
 
 .dossier-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 12px;
   margin-bottom: 20px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border-color);
+}
+
+.dossier-header > div:first-child {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.dossier-close-btn {
+  font-size: 18px;
+  color: var(--text-muted);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .dossier-header h2 {
@@ -1073,17 +1115,6 @@
 .dossier-header p {
   font-size: 12.5px;
   color: var(--text-muted);
-}
-
-.dossier-close-btn {
-  font-size: 18px;
-  color: var(--text-muted);
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-pill);
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .dossier-close-btn:hover {
@@ -1268,7 +1299,25 @@
 /* ==========================================================================
    Toast Notification & Utilities
    ========================================================================== */
-.toast-notification,
+.toast-notification {
+  position: fixed;
+  top: 72px;
+  right: 24px;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background-color: var(--card-bg);
+  color: var(--success);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  font-size: 12px;
+  font-weight: 600;
+  animation: toastSlideIn 0.2s var(--ease-out-expo) both;
+  box-shadow: var(--modal-shadow);
+}
+
 .action-notification-banner {
   display: flex;
   align-items: center;
@@ -1280,7 +1329,7 @@
   border: 1px solid rgba(16, 185, 129, 0.3);
   font-size: 12px;
   font-weight: 600;
-  animation: toastSlideIn 0.24s var(--ease-out-expo) both;
+  animation: toastSlideIn 0.2s var(--ease-out-expo) both;
   box-shadow: var(--card-shadow);
 }
 
@@ -1770,6 +1819,28 @@
   display: none;
 }
 
+@media (max-width: 1280px) {
+  .route-breadcrumb-pill {
+    display: none;
+  }
+
+  .app-topbar {
+    padding: 8px 18px;
+  }
+}
+
+@media (max-width: 1140px) {
+  .status-indicator-pill,
+  .palette-trigger-btn span,
+  .theme-switch-btn span {
+    display: none;
+  }
+
+  .topbar-persona-select {
+    max-width: 148px;
+  }
+}
+
 @media (max-width: 980px) {
   .mobile-menu-btn {
     display: inline-flex;
@@ -1780,7 +1851,7 @@
   }
 
   .app-topbar {
-    padding: 0 16px;
+    padding: 8px 14px;
   }
 
   .app-page-container {
