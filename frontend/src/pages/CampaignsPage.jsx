@@ -12,10 +12,8 @@ import {
   ChevronRight,
   Gift,
   TrendingUp,
-  AlertTriangle,
   Database,
   ArrowRight,
-  ShieldCheck,
 } from "lucide-react";
 import api from "../services/api";
 
@@ -31,7 +29,6 @@ export default function CampaignsPage() {
 
   const [campaigns, setCampaigns] = useState([]);
   const [msg, setMsg] = useState("");
-  const [simLoading, setSimLoading] = useState(false);
 
   // Voucher Implementation Config
   const [cohort, setCohort] = useState(searchParams.get("cohort") || "M002");
@@ -41,7 +38,7 @@ export default function CampaignsPage() {
   const [validityDays, setValidityDays] = useState(14);
   const [channel, setChannel] = useState("EMAIL");
   const [grossMarginPct, setGrossMarginPct] = useState(34);
-  const [maxBudgetCap, setMaxBudgetCap] = useState(250000);
+  const maxBudgetCap = 250000;
   const [voucherCode, setVoucherCode] = useState("APEXM002");
   const [voucherReport, setVoucherReport] = useState(null);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -69,7 +66,6 @@ export default function CampaignsPage() {
   // Debounced call to backend Voucher Implementation Report API
   useEffect(() => {
     if (simDebounce.current) clearTimeout(simDebounce.current);
-    setSimLoading(true);
     simDebounce.current = setTimeout(async () => {
       try {
         const res = await api.simulateVoucher({
@@ -86,14 +82,12 @@ export default function CampaignsPage() {
         setVoucherReport(res);
       } catch (e) {
         console.warn("Voucher simulation error:", e);
-      } finally {
-        setSimLoading(false);
       }
-    }, 150);
+    }, 90);
     return () => {
       if (simDebounce.current) clearTimeout(simDebounce.current);
     };
-  }, [cohort, voucherType, discountValue, minOrderValue, validityDays, channel, grossMarginPct, maxBudgetCap, voucherCode]);
+  }, [cohort, voucherType, discountValue, minOrderValue, validityDays, channel, grossMarginPct, voucherCode]);
 
   // Paginated Offers Fetch
   useEffect(() => {

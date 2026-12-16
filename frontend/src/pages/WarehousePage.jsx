@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Database,
   Layers,
@@ -37,7 +37,7 @@ export default function WarehousePage() {
   const [probeResult, setProbeResult] = useState(null);
   const [probing, setProbing] = useState(false);
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     setLoading(true);
     const [lin, pipe] = await Promise.all([
       api.getWarehouseLineage(),
@@ -46,17 +46,37 @@ export default function WarehousePage() {
     if (lin) setLineage(lin);
     if (pipe) setPipelineStatus(pipe);
     setLoading(false);
-  };
+  }, []);
+
+  const runProbe = useCallback(async (table = probeTable, key = probeKey) => {
+    if (!key.trim()) return;
+    setProbing(true);
+    const res = await api.probeHBaseRow(table, key.trim());
+    setProbeResult(res);
+    setProbing(false);
+  }, [probeTable, probeKey]);
 
   useEffect(() => {
-    loadAll();
-    // Run initial live HBase probe so the console immediately demonstrates live RegionServer reads
-    runProbe("crm_customer", "C014095");
+    let active = true;
+    Promise.all([
+      api.getWarehouseLineage(),
+      api.getPipelineStatus(),
+      api.probeHBaseRow("crm_customer", "C014095"),
+    ]).then(([lin, pipe, probeRes]) => {
+      if (!active) return;
+      if (lin) setLineage(lin);
+      if (pipe) setPipelineStatus(pipe);
+      if (probeRes) setProbeResult(probeRes);
+      setLoading(false);
+    });
     const onKey = (e) => {
       if (e.key === "Escape") setInspectedId(null);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      active = false;
+      window.removeEventListener("keydown", onKey);
+    };
   }, []);
 
   const handleInspectDataset = async (datasetId) => {
@@ -66,14 +86,6 @@ export default function WarehousePage() {
     const res = await api.inspectWarehouseDataset(datasetId, 12);
     setInspectData(res);
     setInspectLoading(false);
-  };
-
-  const runProbe = async (table = probeTable, key = probeKey) => {
-    if (!key.trim()) return;
-    setProbing(true);
-    const res = await api.probeHBaseRow(table, key.trim());
-    setProbeResult(res);
-    setProbing(false);
   };
 
   const handleSyncLakehouse = async () => {

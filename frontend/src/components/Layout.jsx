@@ -77,7 +77,6 @@ export default function Layout() {
         onClose={() => setPaletteOpen(false)}
         theme={theme}
         setTheme={setTheme}
-        onSync={() => window.dispatchEvent(new Event("crm_data_synced"))}
       />
     </div>
   );

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Smoothly interpolates displayed numeric KPIs over 500ms ease-out-cubic,
- * respecting prefers-reduced-motion and avoiding layout jitter via tabular-nums.
+ * Smoothly interpolates displayed numeric KPIs using ease-out cubic motion.
+ * Tracks progress exclusively in RAF callbacks so React StrictMode double-invocations
+ * never skip the initial count-up animation.
  */
 export default function AnimatedNumber({
   value = 0,
-  duration = 220,
+  duration = 460,
   formatter = (n) => Math.round(n).toLocaleString("en-IN"),
   className = "",
   style,
@@ -16,16 +17,20 @@ export default function AnimatedNumber({
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 
-  const [display, setDisplay] = useState(0);
-  const prevRef = useRef(0);
+  const [display, setDisplay] = useState(prefersReduced ? target : 0);
+  const currentRef = useRef(prefersReduced ? target : 0);
 
   useEffect(() => {
     if (prefersReduced) {
-      prevRef.current = target;
+      currentRef.current = target;
       return;
     }
 
-    const startVal = prevRef.current;
+    const startVal = currentRef.current;
+    if (Math.abs(target - startVal) < 0.0001) {
+      return;
+    }
+
     let rafId = null;
     const startTime = performance.now();
 
@@ -33,21 +38,21 @@ export default function AnimatedNumber({
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / duration);
       const eased = 1 - Math.pow(1 - t, 3);
-      const current = startVal + (target - startVal) * eased;
-      setDisplay(current);
+      const nextVal = startVal + (target - startVal) * eased;
+      currentRef.current = nextVal;
+      setDisplay(nextVal);
 
       if (t < 1) {
         rafId = requestAnimationFrame(tick);
       } else {
+        currentRef.current = target;
         setDisplay(target);
-        prevRef.current = target;
       }
     };
 
     rafId = requestAnimationFrame(tick);
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
-      prevRef.current = target;
     };
   }, [target, duration, prefersReduced]);
 

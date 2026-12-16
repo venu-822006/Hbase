@@ -15,7 +15,6 @@ import {
   Award,
   Send,
   CheckCircle2,
-  AlertCircle,
   BarChart3,
 } from "lucide-react";
 import api from "../services/api";
@@ -76,8 +75,8 @@ export default function SegmentationPage() {
   // Debounced live full ML report call
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    setPredicting(true);
     debounceRef.current = setTimeout(async () => {
+      setPredicting(true);
       const res = await api.predictMlReport({
         recency,
         frequency,
@@ -86,7 +85,7 @@ export default function SegmentationPage() {
       });
       if (res) setReport(res);
       setPredicting(false);
-    }, 120);
+    }, 90);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };

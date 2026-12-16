@@ -173,16 +173,19 @@ export default function CustomersPage() {
     return () => clearTimeout(timer);
   }, [page, pageSize, search, segmentFilter, ownerFilter, riskFilter, sortBy]);
 
-  // Handle URL params on mount
+  // Sync filter changes from URL query params asynchronously
   useEffect(() => {
     const f = searchParams.get("filter");
-    if (f === "vip") {
-      setSegmentFilter("Loyal");
-      setPage(0);
-    } else if (f === "high_risk") {
-      setRiskFilter("HIGH");
-      setPage(0);
-    }
+    const id = requestAnimationFrame(() => {
+      if (f === "vip") {
+        setSegmentFilter("Loyal");
+        setPage(0);
+      } else if (f === "high_risk") {
+        setRiskFilter("HIGH");
+        setPage(0);
+      }
+    });
+    return () => cancelAnimationFrame(id);
   }, [searchParams]);
 
   const displayed = customers;

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Headset,
   Clock,
@@ -54,7 +54,7 @@ export default function ServiceDeskPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const loadTickets = async () => {
+  const loadTickets = useCallback(async () => {
     setLoading(true);
     const res = await api.getSrmTickets({
       page,
@@ -69,13 +69,15 @@ export default function ServiceDeskPage() {
       setTotalElements(res.totalElements || 0);
     }
     setLoading(false);
-  };
+  }, [page, statusFilter, priorityFilter, search]);
 
   useEffect(() => {
     const delay = search ? 140 : 0;
-    const timer = setTimeout(loadTickets, delay);
+    const timer = setTimeout(() => {
+      loadTickets();
+    }, delay);
     return () => clearTimeout(timer);
-  }, [page, statusFilter, priorityFilter, search]);
+  }, [search, loadTickets]);
 
   const openTicketModal = (t) => {
     setSelectedTicket(t);

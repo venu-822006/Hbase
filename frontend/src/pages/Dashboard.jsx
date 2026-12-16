@@ -421,6 +421,8 @@ export default function Dashboard() {
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#revenueGradient)"
+                  isAnimationActive={true}
+                  animationDuration={550}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -449,6 +451,8 @@ export default function Dashboard() {
                   paddingAngle={3}
                   dataKey="count"
                   nameKey="segment"
+                  isAnimationActive={true}
+                  animationDuration={550}
                 >
                   {segmentData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />

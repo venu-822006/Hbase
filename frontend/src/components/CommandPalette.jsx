@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search,
-  Command,
   Users,
   BrainCircuit,
   Megaphone,
@@ -11,7 +10,6 @@ import {
   LayoutDashboard,
   Moon,
   Sun,
-  Download,
   Flame,
   ArrowRight,
   Sparkles,
@@ -22,153 +20,156 @@ import {
   Headset,
 } from "lucide-react";
 
-export default function CommandPalette({ isOpen, onClose, theme, setTheme, onSync }) {
+const TOP_ACCOUNTS = [
+  { id: "C014095", country: "United Kingdom", seg: "Loyal", risk: "28%", clv: "₹2,640" },
+  { id: "C014911", country: "United Kingdom", seg: "Premium", risk: "12%", clv: "₹7,810" },
+  { id: "C012748", country: "United Kingdom", seg: "Regular", risk: "45%", clv: "₹1,420" },
+  { id: "C017841", country: "United Kingdom", seg: "Low value", risk: "84%", clv: "₹380" },
+  { id: "C013089", country: "United Kingdom", seg: "Loyal", risk: "19%", clv: "₹3,920" },
+  { id: "C012415", country: "Australia", seg: "Premium", risk: "8%", clv: "₹8,450" },
+  { id: "C014646", country: "Netherlands", seg: "Premium", risk: "6%", clv: "₹12,800" },
+];
+
+export default function CommandPalette({ isOpen, onClose, theme, setTheme }) {
+  if (!isOpen) return null;
+  return <CommandPaletteDialog onClose={onClose} theme={theme} setTheme={setTheme} />;
+}
+
+function CommandPaletteDialog({ onClose, theme, setTheme }) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-      setQuery("");
-      setSelectedIndex(0);
-    }
-  }, [isOpen]);
+    const timer = setTimeout(() => inputRef.current?.focus(), 40);
+    return () => clearTimeout(timer);
+  }, []);
 
-  const defaultActions = [
-    {
-      id: "nav-dash",
-      category: "Navigation",
-      title: "Overview 360",
-      sub: "Executive metrics, revenue velocity & retention overview",
-      icon: LayoutDashboard,
-      action: () => navigate("/"),
-    },
-    {
-      id: "nav-cust",
-      category: "Navigation",
-      title: "Customer Directory 360",
-      sub: "Explore all 5,721 customer profiles, RFM tiers & risk scores",
-      icon: Users,
-      action: () => navigate("/customers"),
-    },
-    {
-      id: "nav-sim",
-      category: "Navigation",
-      title: "Predictive Studio & Simulator",
-      sub: "Interactive What-If account modeling, retention scoring & CLV",
-      icon: BrainCircuit,
-      action: () => navigate("/segmentation"),
-    },
-    {
-      id: "nav-camp",
-      category: "Navigation",
-      title: "Automated Retention Campaigns",
-      sub: "Active win-back incentives, loyalty rewards & dispatch engine",
-      icon: Megaphone,
-      action: () => navigate("/campaigns"),
-    },
-    {
-      id: "nav-prod",
-      category: "Navigation",
-      title: "Products & Merchandise Catalog",
-      sub: "Explore all 4,723 retail SKUs, units sold, revenue, and return rate",
-      icon: Package,
-      action: () => navigate("/products"),
-    },
-    {
-      id: "nav-suppliers",
-      category: "Navigation",
-      title: "Vendor Scorecards SRM",
-      sub: "7 Category Suppliers, SLA Compliance, PO Approvals & CAPA Audits",
-      icon: Factory,
-      action: () => navigate("/suppliers"),
-    },
-    {
-      id: "nav-service-desk",
-      category: "Navigation",
-      title: "Service & RMA Resolution Desk",
-      sub: "Triage 7,517 return & cancellation cases linked to ML churn risk",
-      icon: Headset,
-      action: () => navigate("/service-desk"),
-    },
-    {
-      id: "nav-warehouse",
-      category: "Navigation",
-      title: "Data Warehouse & Lineage Explorer",
-      sub: "Inspect multi-tier data architecture across HDFS, HBase, Spark, and MLlib",
-      icon: Layers,
-      action: () => navigate("/warehouse"),
-    },
-    {
-      id: "nav-orders",
-      category: "Navigation",
-      title: "Transaction Explorer",
-      sub: "Inspect 34,191 invoiced sales orders and basket statistics",
-      icon: ShoppingBag,
-      action: () => navigate("/orders"),
-    },
-    {
-      id: "nav-returns",
-      category: "Navigation",
-      title: "Risk Signals & Returns",
-      sub: "7,517 isolated return signals and churn correlations",
-      icon: RotateCcw,
-      action: () => navigate("/cancellations"),
-    },
-    {
-      id: "act-risk",
-      category: "Quick Actions",
-      title: "Filter High Churn Risk Accounts (>70%)",
-      sub: "Jump directly to the 2,402 accounts requiring immediate intervention",
-      icon: Flame,
-      badge: "High Priority",
-      action: () => navigate("/customers?filter=high_risk"),
-    },
-    {
-      id: "act-vip",
-      category: "Quick Actions",
-      title: "Explore Premium & Loyal VIPs",
-      sub: "View high-net-worth accounts contributing top 40% of revenue",
-      icon: Sparkles,
-      badge: "Loyalty",
-      action: () => navigate("/customers?filter=vip"),
-    },
-    {
-      id: "act-theme",
-      category: "Quick Actions",
-      title: theme === "light" ? "Switch to Dark Mode" : "Switch to Light Mode",
-      sub: `Toggle platform appearance (${theme === "light" ? "Obsidian Dark" : "Slate Light"})`,
-      icon: theme === "light" ? Moon : Sun,
-      action: () => setTheme(theme === "light" ? "dark" : "light"),
-    },
-  ];
+  const allResults = useMemo(() => {
+    const defaultActions = [
+      {
+        id: "nav-dash",
+        category: "Navigation",
+        title: "Overview 360",
+        sub: "Executive metrics, revenue velocity & retention overview",
+        icon: LayoutDashboard,
+        action: () => navigate("/"),
+      },
+      {
+        id: "nav-cust",
+        category: "Navigation",
+        title: "Customer Directory 360",
+        sub: "Explore all 5,721 customer profiles, RFM tiers & risk scores",
+        icon: Users,
+        action: () => navigate("/customers"),
+      },
+      {
+        id: "nav-sim",
+        category: "Navigation",
+        title: "Predictive Studio & Simulator",
+        sub: "Interactive What-If account modeling, retention scoring & CLV",
+        icon: BrainCircuit,
+        action: () => navigate("/segmentation"),
+      },
+      {
+        id: "nav-camp",
+        category: "Navigation",
+        title: "Automated Retention Campaigns",
+        sub: "Active win-back incentives, loyalty rewards & dispatch engine",
+        icon: Megaphone,
+        action: () => navigate("/campaigns"),
+      },
+      {
+        id: "nav-prod",
+        category: "Navigation",
+        title: "Products & Merchandise Catalog",
+        sub: "Explore all 4,723 retail SKUs, units sold, revenue, and return rate",
+        icon: Package,
+        action: () => navigate("/products"),
+      },
+      {
+        id: "nav-suppliers",
+        category: "Navigation",
+        title: "Vendor Scorecards SRM",
+        sub: "7 Category Suppliers, SLA Compliance, PO Approvals & CAPA Audits",
+        icon: Factory,
+        action: () => navigate("/suppliers"),
+      },
+      {
+        id: "nav-service-desk",
+        category: "Navigation",
+        title: "Service & RMA Resolution Desk",
+        sub: "Triage 7,517 return & cancellation cases linked to ML churn risk",
+        icon: Headset,
+        action: () => navigate("/service-desk"),
+      },
+      {
+        id: "nav-warehouse",
+        category: "Navigation",
+        title: "Data Warehouse & Lineage Explorer",
+        sub: "Inspect multi-tier data architecture across HDFS, HBase, Spark, and MLlib",
+        icon: Layers,
+        action: () => navigate("/warehouse"),
+      },
+      {
+        id: "nav-orders",
+        category: "Navigation",
+        title: "Transaction Explorer",
+        sub: "Inspect 34,191 invoiced sales orders and basket statistics",
+        icon: ShoppingBag,
+        action: () => navigate("/orders"),
+      },
+      {
+        id: "nav-returns",
+        category: "Navigation",
+        title: "Risk Signals & Returns",
+        sub: "7,517 isolated return signals and churn correlations",
+        icon: RotateCcw,
+        action: () => navigate("/cancellations"),
+      },
+      {
+        id: "act-risk",
+        category: "Quick Actions",
+        title: "Filter High Churn Risk Accounts (>70%)",
+        sub: "Jump directly to the 2,402 accounts requiring immediate intervention",
+        icon: Flame,
+        badge: "High Priority",
+        action: () => navigate("/customers?filter=high_risk"),
+      },
+      {
+        id: "act-vip",
+        category: "Quick Actions",
+        title: "Explore Premium & Loyal VIPs",
+        sub: "View high-net-worth accounts contributing top 40% of revenue",
+        icon: Sparkles,
+        badge: "Loyalty",
+        action: () => navigate("/customers?filter=vip"),
+      },
+      {
+        id: "act-theme",
+        category: "Quick Actions",
+        title: theme === "light" ? "Switch to Dark Mode" : "Switch to Light Mode",
+        sub: `Toggle platform appearance (${theme === "light" ? "Obsidian Dark" : "Slate Light"})`,
+        icon: theme === "light" ? Moon : Sun,
+        action: () => setTheme(theme === "light" ? "dark" : "light"),
+      },
+    ];
 
-  // Specific customer accounts for rapid jump
-  const topAccounts = [
-    { id: "C014095", country: "United Kingdom", seg: "Loyal", risk: "28%", clv: "₹2,640" },
-    { id: "C014911", country: "United Kingdom", seg: "Premium", risk: "12%", clv: "₹7,810" },
-    { id: "C012748", country: "United Kingdom", seg: "Regular", risk: "45%", clv: "₹1,420" },
-    { id: "C017841", country: "United Kingdom", seg: "Low value", risk: "84%", clv: "₹380" },
-    { id: "C013089", country: "United Kingdom", seg: "Loyal", risk: "19%", clv: "₹3,920" },
-    { id: "C012415", country: "Australia", seg: "Premium", risk: "8%", clv: "₹8,450" },
-    { id: "C014646", country: "Netherlands", seg: "Premium", risk: "6%", clv: "₹12,800" },
-  ];
+    const q = query.toLowerCase();
+    const filteredActions = defaultActions.filter(
+      (item) =>
+        item.title.toLowerCase().includes(q) ||
+        item.sub.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q)
+    );
 
-  const filteredActions = defaultActions.filter((item) =>
-    item.title.toLowerCase().includes(query.toLowerCase()) ||
-    item.sub.toLowerCase().includes(query.toLowerCase()) ||
-    item.category.toLowerCase().includes(query.toLowerCase())
-  );
-
-  const matchedAccounts = topAccounts
-    .filter((acc) =>
-      acc.id.toLowerCase().includes(query.toLowerCase()) ||
-      acc.country.toLowerCase().includes(query.toLowerCase()) ||
-      acc.seg.toLowerCase().includes(query.toLowerCase())
-    )
-    .map((acc) => ({
+    const matchedAccounts = TOP_ACCOUNTS.filter(
+      (acc) =>
+        acc.id.toLowerCase().includes(q) ||
+        acc.country.toLowerCase().includes(q) ||
+        acc.seg.toLowerCase().includes(q)
+    ).map((acc) => ({
       id: `acc-${acc.id}`,
       category: "Customer Accounts",
       title: `${acc.id} · ${acc.country}`,
@@ -178,12 +179,11 @@ export default function CommandPalette({ isOpen, onClose, theme, setTheme, onSyn
       action: () => navigate(`/customers?search=${acc.id}`),
     }));
 
-  const allResults = [...filteredActions, ...matchedAccounts];
+    return [...filteredActions, ...matchedAccounts];
+  }, [query, theme, setTheme, navigate]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (!isOpen) return;
-
       if (e.key === "ArrowDown") {
         e.preventDefault();
         setSelectedIndex((prev) => (prev + 1) % (allResults.length || 1));
@@ -204,14 +204,11 @@ export default function CommandPalette({ isOpen, onClose, theme, setTheme, onSyn
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, allResults, selectedIndex, onClose]);
-
-  if (!isOpen) return null;
+  }, [allResults, selectedIndex, onClose]);
 
   return (
     <div className="palette-backdrop" onClick={onClose}>
       <div className="palette-card" onClick={(e) => e.stopPropagation()}>
-        {/* Search Input Bar */}
         <div className="palette-search-row">
           <Search size={18} className="palette-search-icon" />
           <input
@@ -233,7 +230,6 @@ export default function CommandPalette({ isOpen, onClose, theme, setTheme, onSyn
           <kbd className="palette-kbd">ESC</kbd>
         </div>
 
-        {/* Results List */}
         <div className="palette-results-list">
           {allResults.length === 0 ? (
             <div className="palette-empty-state">
@@ -271,7 +267,6 @@ export default function CommandPalette({ isOpen, onClose, theme, setTheme, onSyn
           )}
         </div>
 
-        {/* Footer shortcuts */}
         <div className="palette-footer">
           <div className="palette-shortcut-hint">
             <kbd>↑</kbd> <kbd>↓</kbd> to navigate

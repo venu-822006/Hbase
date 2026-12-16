@@ -59,12 +59,26 @@ export default function SuppliersPage() {
   };
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    Promise.all([
+      api.getSrmSummary(),
+      api.getSrmVendors(),
+      api.getSrmVendorActions(),
+    ]).then(([sum, vnd, acts]) => {
+      if (!active) return;
+      if (sum) setSummary(sum);
+      if (Array.isArray(vnd)) setVendors(vnd);
+      if (Array.isArray(acts)) setActionsLog(acts);
+      setLoading(false);
+    });
     const onKey = (e) => {
       if (e.key === "Escape") setSelectedVendor(null);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      active = false;
+      window.removeEventListener("keydown", onKey);
+    };
   }, []);
 
   const openVendorDossier = (v, defaultAction = "PURCHASE_ORDER") => {
