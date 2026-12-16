@@ -60,13 +60,13 @@ export default function Layout() {
 
         <footer className="app-footer">
           <div className="footer-left">
-            <span><b>Apex Commerce Cloud</b> · Unified Enterprise CRM & SRM Suite</span>
+            <span><b>Apex Commerce</b> · Customer &amp; Vendor Portal</span>
             <span className="dot-divider">•</span>
-            <span>Apache HBase 2.5 · Hadoop HDFS · Spark MLlib</span>
+            <span>Orders &amp; Returns · Supplier Tracking · Customer Retention</span>
           </div>
           <div className="footer-right">
-            <span className="footer-status-tag">HBase Live Store · Dataset Active</span>
-            <span className="footer-status-tag">CRM &amp; SRM Telemetry</span>
+            <span className="footer-status-tag">Live Store Records</span>
+            <span className="footer-status-tag">Customer &amp; Vendor Operations</span>
           </div>
         </footer>
       </div>

@@ -83,7 +83,11 @@ export default function ServiceDeskPage() {
     setSelectedTicket(t);
     setEditStatus(t.status || "IN_PROGRESS");
     setEditOwner(t.owner || "Priya Nair");
-    setEditResolution(t.resolution === "Pending triage" ? "Approve RMA credit & schedule replacement" : t.resolution);
+    setEditResolution(
+      t.resolution === "Pending review" || t.resolution === "Pending triage"
+        ? "Approve return credit & schedule replacement"
+        : t.resolution
+    );
     setIssueCredit(t.churnProb >= 0.5);
   };
 
@@ -100,13 +104,13 @@ export default function ServiceDeskPage() {
         issueCredit,
       });
       setNotice(
-        `Ticket ${res.ticketId} updated to ${res.status} in HBase srm_service_ticket${issueCredit ? " + Retention credit logged!" : "!"}`
+        `Support case ${res.ticketId} updated to ${String(res.status || "").replace("_", " ")}${issueCredit ? " + Goodwill voucher logged!" : "!"}`
       );
       setSelectedTicket(null);
       await loadTickets();
       fetchSummary();
     } catch {
-      setNotice("Failed updating ticket state.");
+      setNotice("Failed updating support case.");
     } finally {
       setSaving(false);
       setTimeout(() => setNotice(""), 5000);
@@ -131,17 +135,17 @@ export default function ServiceDeskPage() {
       {/* Header */}
       <div className="panel-card-header" style={{ marginBottom: "22px" }}>
         <div>
-          <span className="eyebrow-badge">APEX SRM · CUSTOMER SUPPORT &amp; RMA RESOLUTION DESK</span>
+          <span className="eyebrow-badge">APEX COMMERCE · CUSTOMER CARE</span>
           <h1 className="hero-heading" style={{ fontSize: "28px", marginTop: "4px" }}>
-            Service Desk &amp; <em>RMA SLA Queue</em>
+            Returns &amp; <em>Support Desk</em>
           </h1>
           <p className="hero-paragraph" style={{ marginBottom: 0 }}>
-            Prioritized customer return &amp; refund cases auto-triaged by ML churn probability and order exposure with live HBase SLA persistence.
+            Customer return and refund claims prioritized by order value and drop-off risk so support agents help VIP and at-risk buyers first.
           </p>
         </div>
 
         <span className="badge-tag success" style={{ padding: "6px 14px" }}>
-          <Database size={13} /> HBase Table: srm_service_ticket
+          <Database size={13} /> Support Queue Connected
         </span>
       </div>
 
@@ -157,7 +161,7 @@ export default function ServiceDeskPage() {
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-primary)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">TOTAL RMA &amp; RETURN CASES</span>
+            <span className="metric-box-title">TOTAL RETURN &amp; REFUND CASES</span>
             <div className="metric-box-icon" style={{ background: "var(--primary-light)", color: "var(--primary)" }}>
               <Headset size={18} />
             </div>
@@ -166,30 +170,30 @@ export default function ServiceDeskPage() {
             <AnimatedNumber value={summary?.totalRmaEvents ?? 0} />
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code">Joined with ML Churn Risk</span>
-            <span className="footer-desc">Auto-prioritized by P1/P2/P3 SLA</span>
+            <span className="footer-code">Matched with Loyalty Risk</span>
+            <span className="footer-desc">Sorted by urgency (P1 / P2 / P3)</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-danger)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">PRIORITY 1 SLA TARGET</span>
+            <span className="metric-box-title">URGENT RESPONSE GOAL</span>
             <div className="metric-box-icon" style={{ background: "var(--danger-light)", color: "var(--danger)" }}>
               <Clock size={18} />
             </div>
           </div>
           <div className="metric-box-value" style={{ color: "var(--danger)" }}>4 Hours</div>
           <div className="metric-box-footer">
-            <span className="footer-code">VIP &amp; Churn ≥75% Accounts</span>
-            <span className="footer-desc">Immediate save escalation queue</span>
+            <span className="footer-code">VIP &amp; At-Risk Customers</span>
+            <span className="footer-desc">Priority customer care handling</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-success)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">RESOLVED IN SESSION / HBASE</span>
+            <span className="metric-box-title">RESOLVED SUPPORT CASES</span>
             <div className="metric-box-icon" style={{ background: "var(--success-light)", color: "var(--success)" }}>
               <CheckCircle2 size={18} />
             </div>
@@ -198,23 +202,23 @@ export default function ServiceDeskPage() {
             <AnimatedNumber value={summary?.ticketsResolved || 0} />
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code">Persisted in srm_service_ticket</span>
-            <span className="footer-desc">Includes closed-loop save credits</span>
+            <span className="footer-code">Saved in Support Ledger</span>
+            <span className="footer-desc">Includes goodwill recovery vouchers</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-amber)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">RETENTION SAVE INTEGRATION</span>
+            <span className="metric-box-title">GOODWILL RECOVERY</span>
             <div className="metric-box-icon" style={{ background: "var(--warning-light)", color: "var(--warning)" }}>
               <ShieldAlert size={18} />
             </div>
           </div>
-          <div className="metric-box-value">Dual-Commit</div>
+          <div className="metric-box-value">One-Step Save</div>
           <div className="metric-box-footer">
-            <span className="footer-code">Ticket + M002 Credit</span>
-            <span className="footer-desc">Writes to HBase ticket &amp; interaction</span>
+            <span className="footer-code">Case Update + M002 Offer</span>
+            <span className="footer-desc">Resolves claim &amp; sends win-back discount</span>
           </div>
         </div>
       </section>
@@ -263,7 +267,7 @@ export default function ServiceDeskPage() {
       <div className="panel-card" style={{ padding: 0, overflow: "hidden" }}>
         <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <h3 style={{ fontSize: "15px", fontWeight: "700", margin: 0 }}>Prioritized Customer Service &amp; RMA Queue</h3>
+            <h3 style={{ fontSize: "15px", fontWeight: "700", margin: 0 }}>Customer Return &amp; Support Queue</h3>
             <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
               Showing {tickets.length > 0 ? page * 25 + 1 : 0} – {Math.min((page + 1) * 25, totalElements)} of {totalElements.toLocaleString()} cases
             </span>
@@ -289,12 +293,12 @@ export default function ServiceDeskPage() {
           <table className="enterprise-data-table">
             <thead>
               <tr>
-                <th>Ticket ID</th>
-                <th>Priority / SLA</th>
+                <th>Case ID</th>
+                <th>Urgency / Target</th>
                 <th>Customer</th>
-                <th>Segment</th>
-                <th style={{ textAlign: "right" }}>Refund Exposure</th>
-                <th>Assigned Owner</th>
+                <th>Group</th>
+                <th style={{ textAlign: "right" }}>Refund Amount</th>
+                <th>Support Rep</th>
                 <th>Status</th>
                 <th>Action</th>
               </tr>
@@ -309,7 +313,7 @@ export default function ServiceDeskPage() {
                   </td>
                   <td>
                     <strong style={{ display: "block" }}>{t.cid}</strong>
-                    <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>{t.country} · Churn {Math.round((t.churnProb || 0) * 100)}%</span>
+                    <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>{t.country} · Drop-Off Risk {Math.round((t.churnProb || 0) * 100)}%</span>
                   </td>
                   <td><span className="segment-chip">{t.segment}</span></td>
                   <td style={{ textAlign: "right", color: "var(--danger)", fontWeight: 700 }}>
@@ -356,28 +360,28 @@ export default function ServiceDeskPage() {
           <div className="dossier-dialog" style={{ maxWidth: "600px" }} onClick={(e) => e.stopPropagation()}>
             <div className="dossier-header">
               <div>
-                <span className="eyebrow-badge">SERVICE CASE · {selectedTicket.priority}</span>
+                <span className="eyebrow-badge">SUPPORT CASE · {selectedTicket.priority}</span>
                 <h2 style={{ fontFamily: "var(--font-mono)", fontSize: "19px" }}>{selectedTicket.ticketId}</h2>
-                <p>Account: <b>{selectedTicket.cid}</b> ({selectedTicket.segment}) · Logged: {selectedTicket.formattedDate}</p>
+                <p>Customer: <b>{selectedTicket.cid}</b> ({selectedTicket.segment}) · Logged: {selectedTicket.formattedDate}</p>
               </div>
               <button className="dossier-close-btn" onClick={() => setSelectedTicket(null)}>✕</button>
             </div>
 
             <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Refund Exposure</span>
+                <span className="stat-sublabel">Refund Amount</span>
                 <span className="stat-highlight" style={{ fontSize: "16px", color: "var(--danger)" }}>
                   {currFmt.format(selectedTicket.refundValue)}
                 </span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Churn Risk Score</span>
+                <span className="stat-sublabel">Customer Drop-Off Risk</span>
                 <span className="stat-highlight" style={{ fontSize: "16px" }}>
                   {Math.round((selectedTicket.churnProb || 0) * 100)}%
                 </span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Response SLA</span>
+                <span className="stat-sublabel">Response Target</span>
                 <span className="stat-highlight" style={{ fontSize: "16px", color: "var(--primary)" }}>
                   {selectedTicket.slaHours} Hours
                 </span>
@@ -386,8 +390,8 @@ export default function ServiceDeskPage() {
 
             <div className="dossier-action-section">
               <div className="action-rule-header">
-                <strong>Update Case State (HBase: srm_service_ticket)</strong>
-                <span className="badge-tag info">Atomic HBase Put</span>
+                <strong>Update Support Case Resolution</strong>
+                <span className="badge-tag info">Saves Immediately</span>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "10px", marginBottom: "10px" }}>
@@ -400,12 +404,12 @@ export default function ServiceDeskPage() {
                   >
                     <option value="OPEN">OPEN</option>
                     <option value="IN_PROGRESS">IN PROGRESS</option>
-                    <option value="ESCALATED">ESCALATED (SLA CRITICAL)</option>
+                    <option value="ESCALATED">URGENT ESCALATION</option>
                     <option value="RESOLVED">RESOLVED &amp; CLOSED</option>
                   </select>
                 </div>
                 <div>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block", marginBottom: "3px" }}>Assigned Owner</span>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block", marginBottom: "3px" }}>Assigned Support Rep</span>
                   <select
                     value={editOwner}
                     onChange={(e) => setEditOwner(e.target.value)}
@@ -422,7 +426,7 @@ export default function ServiceDeskPage() {
                 type="text"
                 value={editResolution}
                 onChange={(e) => setEditResolution(e.target.value)}
-                placeholder="Resolution summary or disposition note..."
+                placeholder="Resolution note or customer update..."
                 style={{ width: "100%", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--border-color)", backgroundColor: "var(--card-bg)", color: "var(--text-main)", fontSize: "12px", marginBottom: "10px" }}
               />
 
@@ -432,14 +436,14 @@ export default function ServiceDeskPage() {
                   checked={issueCredit}
                   onChange={(e) => setIssueCredit(e.target.checked)}
                 />
-                <span>Simultaneously dispatch <b>M002 Win-Back Save Credit</b> to {selectedTicket.cid} in HBase <code>crm_interaction</code></span>
+                <span>Also send <b>M002 Win-Back Save Voucher</b> to customer {selectedTicket.cid}</span>
               </label>
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
                 <button className="secondary-button" onClick={() => setSelectedTicket(null)}>Cancel</button>
                 <button className="action-btn-primary" onClick={handleSaveTicket} disabled={saving}>
                   <Send size={13} />
-                  <span>{saving ? "Saving..." : "Commit Case Update"}</span>
+                  <span>{saving ? "Saving..." : "Save Case Update"}</span>
                 </button>
               </div>
             </div>

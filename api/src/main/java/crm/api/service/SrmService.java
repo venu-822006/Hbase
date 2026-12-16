@@ -143,7 +143,7 @@ public class SrmService {
                     : 0.0;
 
             double slaCompliancePct = Math.max(72.0, Math.min(99.5, Math.round((100.0 - defectRatePct * 1.4) * 10.0) / 10.0));
-            String healthGrade = defectRatePct < 2.2 ? "A+ Optimal" : defectRatePct < 3.5 ? "A Healthy" : defectRatePct < 5.0 ? "B Monitor" : "C SLA Watch";
+            String healthGrade = defectRatePct < 2.2 ? "A+ Excellent" : defectRatePct < 3.5 ? "A Good" : defectRatePct < 5.0 ? "B Watch" : "C Needs Review";
 
             List<Map<String, Object>> topRiskSkus = catProducts.stream()
                     .filter(p -> ((Number) p.getOrDefault("orderCount", 0L)).longValue() >= 20)
@@ -296,7 +296,7 @@ public class SrmService {
             Map<String, Object> ov = ticketOverrides.get(ticketId);
             String status = ov != null ? String.valueOf(ov.get("status")) : (priority.equals("P1 CRITICAL") ? "ESCALATED" : "OPEN");
             String owner = ov != null && !ov.get("owner").equals("—") ? String.valueOf(ov.get("owner")) : defaultOwner;
-            String resolution = ov != null ? String.valueOf(ov.get("resolution")) : "Pending triage";
+            String resolution = ov != null ? String.valueOf(ov.get("resolution")) : "Pending review";
             boolean hbaseCommitted = ov != null && Boolean.TRUE.equals(ov.get("hbaseCommitted"));
 
             if (statusFilter != null && !statusFilter.isBlank() && !"ALL".equalsIgnoreCase(statusFilter)) {

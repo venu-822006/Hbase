@@ -111,10 +111,10 @@ export default function SegmentationPage() {
       setFrequency(Math.min(50, Math.max(1, Number(data.frequency || 2))));
       setMonetary(Math.min(25000, Math.max(100, Math.round(Number(data.monetary || 500)))));
       setCancellations(Math.min(10, Math.max(0, Number(data.cancellations || 0))));
-      setNotice(`Loaded live HBase profile ${data.cid} (${data.country} · ${data.segment})`);
+      setNotice(`Loaded customer profile ${data.cid} (${data.country} · ${data.segment})`);
       setTimeout(() => setNotice(""), 4000);
     } else {
-      setNotice(`Account ID "${cleanCid}" not found in HBase directory.`);
+      setNotice(`Customer ID "${cleanCid}" was not found in store records.`);
       setTimeout(() => setNotice(""), 4000);
     }
   };
@@ -130,14 +130,14 @@ export default function SegmentationPage() {
 
   const handleRetrain = async () => {
     setRetraining(true);
-    setNotice("Running Spark MLlib Logistic & Linear regression retraining pipeline...");
+    setNotice("Updating customer loyalty & spend forecasts from latest orders...");
     const res = await api.retrainMl();
     if (res && res.status === "SUCCESS") {
-      setNotice(`Model retrained in ${(res.durationMs / 1000).toFixed(1)}s — weights & cache reloaded.`);
+      setNotice(`Forecasts updated in ${(res.durationMs / 1000).toFixed(1)}s using latest store sales.`);
       api.getModelParams().then((p) => p && setModelParams(p));
       api.getSegments().then((s) => Array.isArray(s) && setSegmentsMeta(s));
     } else {
-      setNotice(res?.message || "Retraining completed using active pipeline parameters.");
+      setNotice(res?.message || "Customer forecasts refreshed with active store rates.");
     }
     setRetraining(false);
     setTimeout(() => setNotice(""), 5000);
@@ -148,59 +148,68 @@ export default function SegmentationPage() {
     const bm = report.benchmarks || {};
     const vr = report.recommendedVoucherSpec || {};
     const lines = [
-      "# APEX GLOBAL RETAIL — PREDICTIVE DIAGNOSTIC REPORT",
+      "# APEX COMMERCE — CUSTOMER RETENTION & VALUE FORECAST REPORT",
       `Generated: ${new Date().toLocaleString()}`,
-      targetCid ? `Account Reference: ${targetCid}` : "Account Reference: Simulated Scenario Profile",
+      targetCid ? `Customer ID: ${targetCid}` : "Profile Type: What-If Customer Scenario",
       "",
-      "## 1. INPUT BEHAVIORAL TELEMETRY",
-      `- Dormancy (Recency): ${recency} days`,
-      `- Purchase Frequency: ${frequency} orders`,
-      `- Historical Spend (GMV): ₹${monetary}`,
-      `- Cancellation/Return Friction: ${cancellations} events`,
-      `- Calculated AOV: ₹${report.aov}`,
+      "## 1. CUSTOMER ACTIVITY SUMMARY",
+      `- Days Since Last Order: ${recency} days`,
+      `- Completed Orders: ${frequency} orders`,
+      `- Total Past Spend: ₹${monetary}`,
+      `- Cancelled or Returned Orders: ${cancellations} events`,
+      `- Average Spend per Order: ₹${report.aov}`,
       "",
-      "## 2. SPARK MLLIB PREDICTION SUMMARY",
-      `- Predicted Churn Probability: ${Math.round((report.churnProb || 0) * 1000) / 10}% (${report.riskTier})`,
-      `- Projected 12-Month CLV: ₹${report.clvPred}`,
-      `- Behavioral Segment: ${report.segment}`,
-      `- Assigned Retention Playbook: ${report.campaign}`,
+      "## 2. RETENTION & 12-MONTH SPEND FORECAST",
+      `- Drop-Off Risk: ${Math.round((report.churnProb || 0) * 1000) / 10}% (${report.riskTier})`,
+      `- Expected 12-Month Spend: ₹${report.clvPred}`,
+      `- Customer Group: ${report.segment}`,
+      `- Suggested Voucher Program: ${report.campaign}`,
       "",
-      "## 3. PORTFOLIO BENCHMARKS (VS LIVE DATASET ACCOUNTS)",
-      `- Spend Percentile: ${bm.spendPercentile ?? "-"}th percentile`,
-      `- Churn Risk Percentile: ${bm.riskPercentile ?? "-"}th percentile`,
-      `- Segment Peer Avg Spend (${bm.segmentName || report.segment}): ₹${bm.segmentAvgSpend ?? "-"}`,
-      `- Segment Peer Avg Churn: ${bm.segmentAvgChurnPct ?? "-"}%`,
+      "## 3. HOW THIS CUSTOMER COMPARES TO ALL BUYERS",
+      `- Spending Rank: ${bm.spendPercentile ?? "-"}th percentile`,
+      `- Risk Rank: ${bm.riskPercentile ?? "-"}th percentile`,
+      `- Peer Group Avg Spend (${bm.segmentName || report.segment}): ₹${bm.segmentAvgSpend ?? "-"}`,
+      `- Peer Group Avg Drop-Off Risk: ${bm.segmentAvgChurnPct ?? "-"}%`,
       "",
-      "## 4. FEATURE ATTRIBUTION WATERFALL",
+      "## 4. KEY HABITS INFLUENCING THIS FORECAST",
       ...(report.featureAttributions || []).map(
         (a) =>
-          `- ${a.label}: Raw=${a.rawValue} | Z-Score=${a.zScore} | Churn Share=${a.sharePct}% (${a.direction}) | CLV Impact=₹${a.clvImpact}`
+          `- ${a.label}: Value=${a.rawValue} | Factor Impact=${a.sharePct}% (${a.direction}) | 12M Spend Effect=₹${a.clvImpact}`
       ),
       "",
-      "## 5. COUNTERFACTUAL WHAT-IF INTERVENTIONS",
+      "## 5. WHAT-IF ACTION SCENARIOS",
       ...(report.counterfactuals || []).map(
         (cf) =>
-          `- ${cf.scenario}: New Churn=${Math.round(cf.newChurnProb * 1000) / 10}% (${cf.churnDeltaPctPts >= 0 ? "+" : ""}${cf.churnDeltaPctPts} pts) | New CLV=₹${cf.newClvPred}`
+          `- ${cf.scenario}: Updated Risk=${Math.round(cf.newChurnProb * 1000) / 10}% (${cf.churnDeltaPctPts >= 0 ? "+" : ""}${cf.churnDeltaPctPts} pts) | Expected 12M Spend=₹${cf.newClvPred}`
       ),
       "",
-      "## 6. RECOMMENDED RETENTION POLICY & GUARDRAILS",
-      `- Playbook: ${vr.campaignId} · ${vr.campaignName}`,
-      `- Suggested Incentive: ₹${vr.voucherValue} | Min Basket Guardrail: ₹${vr.minOrderValue} | Validity: ${vr.validityDays} days`,
-      `- Expected Churn Drop on Redemption: -${vr.expectedChurnDropPct} pts`,
-      `- Rationale: ${vr.rationale}`,
+      "## 6. RECOMMENDED VOUCHER & ORDER RULES",
+      `- Offer Program: ${vr.campaignId} · ${vr.campaignName}`,
+      `- Suggested Discount: ₹${vr.voucherValue} | Minimum Order: ₹${vr.minOrderValue} | Valid For: ${vr.validityDays} days`,
+      `- Expected Risk Drop on Use: -${vr.expectedChurnDropPct} pts`,
+      `- Business Reason: ${vr.rationale}`,
     ];
 
     const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `apex_predictive_report_${targetCid || "scenario"}.md`;
+    link.download = `apex_customer_forecast_${targetCid || "scenario"}.md`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    setNotice("Downloaded full Predictive Diagnostic Report (.md)!");
+    setNotice("Downloaded Customer Forecast Report!");
     setTimeout(() => setNotice(""), 3500);
+  };
+
+  const FEATURE_HUMAN_NAMES = {
+    recency: "Days Since Last Purchase",
+    log_freq: "Number of Repeat Orders",
+    log_mon: "Total Historical Spend",
+    log_aov: "Average Spend per Order",
+    tenure: "Customer Relationship Length (Days)",
+    log_canc: "Returned or Cancelled Orders",
   };
 
   const churnPct = Math.round((report?.churnProb || 0) * 1000) / 10;
@@ -219,12 +228,12 @@ export default function SegmentationPage() {
       {/* Header */}
       <div className="panel-card-header" style={{ marginBottom: "22px" }}>
         <div>
-          <span className="eyebrow-badge">APEX AI · PREDICTIVE INTELLIGENCE &amp; DIAGNOSTIC STUDIO</span>
+          <span className="eyebrow-badge">APEX COMMERCE · RETENTION &amp; VALUE PLANNER</span>
           <h1 className="hero-heading" style={{ fontSize: "28px", marginTop: "4px" }}>
-            Predictive Account Studio &amp; <em>Diagnostic Reports</em>
+            Customer Forecast &amp; <em>What-If Planner</em>
           </h1>
           <p className="hero-paragraph" style={{ marginBottom: 0 }}>
-            Inspect real Spark MLlib feature attributions, run counterfactual scenarios, benchmark against the live dataset portfolio, and export executive diagnostic reports.
+            Test how shopping frequency, order value, or returns change a customer&apos;s likelihood of returning and download clear planning reports.
           </p>
         </div>
 
@@ -235,11 +244,11 @@ export default function SegmentationPage() {
           </button>
           <button className="secondary-button" onClick={handleDownloadReport} disabled={!report}>
             <Download size={14} />
-            <span>Export Report (.md)</span>
+            <span>Download Report</span>
           </button>
           <button className="action-btn-primary" onClick={handleRetrain} disabled={retraining}>
             <RefreshCw size={14} className={retraining ? "spin-icon" : ""} />
-            <span>{retraining ? "Retraining..." : "Retrain MLlib"}</span>
+            <span>{retraining ? "Updating..." : "Refresh Forecasts"}</span>
           </button>
         </div>
       </div>
@@ -259,7 +268,7 @@ export default function SegmentationPage() {
               <Search size={14} className="search-icon" />
               <input
                 type="text"
-                placeholder="Load real HBase account (e.g. C014095, C014911)..."
+                placeholder="Enter customer ID (e.g. C014095, C014911)..."
                 value={cidInput}
                 onChange={(e) => setCidInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleLoadCustomer()}
@@ -267,18 +276,18 @@ export default function SegmentationPage() {
               />
             </div>
             <button className="secondary-button" onClick={() => handleLoadCustomer()} style={{ whiteSpace: "nowrap" }}>
-              Load Profile
+              Load Customer
             </button>
           </div>
 
           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
             <span style={{ fontSize: "11px", fontWeight: "700", color: "var(--text-muted)", textTransform: "uppercase" }}>
-              Presets:
+              Sample Buyers:
             </span>
             {[
-              { label: "Dormant Churn Risk", r: 280, f: 1, m: 240, c: 2 },
-              { label: "Watchlist Account", r: 95, f: 3, m: 950, c: 1 },
-              { label: "Loyal Core Buyer", r: 24, f: 8, m: 3200, c: 0 },
+              { label: "Inactive Buyer", r: 280, f: 1, m: 240, c: 2 },
+              { label: "Occasional Buyer", r: 95, f: 3, m: 950, c: 1 },
+              { label: "Repeat Customer", r: 24, f: 8, m: 3200, c: 0 },
               { label: "VIP Wholesale", r: 7, f: 24, m: 14500, c: 0 },
             ].map((p) => (
               <button
@@ -300,7 +309,7 @@ export default function SegmentationPage() {
           className={`toggle-option ${activeTab === "simulator" ? "selected" : ""}`}
         >
           <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <Sliders size={13} /> Trajectory &amp; Diagnostic Report
+            <Sliders size={13} /> What-If Simulator &amp; Report
           </span>
         </button>
         <button
@@ -308,7 +317,7 @@ export default function SegmentationPage() {
           className={`toggle-option ${activeTab === "matrix" ? "selected" : ""}`}
         >
           <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <Grid size={13} /> 2D Risk Matrix
+            <Grid size={13} /> Quick Risk Lookup Grid
           </span>
         </button>
         <button
@@ -316,7 +325,7 @@ export default function SegmentationPage() {
           className={`toggle-option ${activeTab === "threshold" ? "selected" : ""}`}
         >
           <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <Target size={13} /> Threshold &amp; Portfolio Calibration
+            <Target size={13} /> Outreach Alert Cutoff
           </span>
         </button>
         <button
@@ -324,25 +333,25 @@ export default function SegmentationPage() {
           className={`toggle-option ${activeTab === "model_report" ? "selected" : ""}`}
         >
           <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <FileText size={13} /> Model Governance &amp; Weights
+            <FileText size={13} /> Forecast Accuracy &amp; Groups
           </span>
         </button>
       </div>
 
       {/* =========================================================================
-          TAB 1: Interactive Trajectory & Full Diagnostic Report
+          TAB 1: Interactive What-If Simulator & Report
          ========================================================================= */}
       {activeTab === "simulator" && (
         <>
           <div className="panel-card">
             <div className="panel-card-header">
               <div>
-                <h3>Interactive Behavioral Simulation &amp; ML Scoring</h3>
-                <p>Adjust RFM inputs or load a real CID to generate full Spark MLlib attribution &amp; counterfactual intelligence</p>
+                <h3>Customer Behavior Simulator &amp; Value Forecast</h3>
+                <p>Adjust shopping activity sliders or load any customer to see retention risk, 12-month expected spend, and suggested offers</p>
               </div>
               <span className="badge-tag info">
                 <Zap size={12} />
-                {targetCid ? `HBase Profile: ${targetCid}` : predicting ? "Scoring..." : "Live ML Inference (<1ms)"}
+                {targetCid ? `Customer: ${targetCid}` : predicting ? "Updating..." : "Live Forecast"}
               </span>
             </div>
 
@@ -351,7 +360,7 @@ export default function SegmentationPage() {
               <div className="slider-controls-group">
                 <div className="simulator-slider-row">
                   <div className="slider-field-header">
-                    <span>Dormancy (Days Since Last Invoice)</span>
+                    <span>Days Since Last Purchase</span>
                     <span className="slider-val-tag">{recency} days</span>
                   </div>
                   <input type="range" min="1" max="365" value={recency} onChange={(e) => setRecency(Number(e.target.value))} className="range-slider-input" />
@@ -359,7 +368,7 @@ export default function SegmentationPage() {
 
                 <div className="simulator-slider-row">
                   <div className="slider-field-header">
-                    <span>Order Frequency (Total Invoices)</span>
+                    <span>Completed Orders</span>
                     <span className="slider-val-tag">{frequency} orders</span>
                   </div>
                   <input type="range" min="1" max="50" value={frequency} onChange={(e) => setFrequency(Number(e.target.value))} className="range-slider-input" />
@@ -367,7 +376,7 @@ export default function SegmentationPage() {
 
                 <div className="simulator-slider-row">
                   <div className="slider-field-header">
-                    <span>Historical Spend (Total Invoiced GMV)</span>
+                    <span>Total Past Spend</span>
                     <span className="slider-val-tag">{currFmt.format(monetary)}</span>
                   </div>
                   <input type="range" min="100" max="25000" step="100" value={monetary} onChange={(e) => setMonetary(Number(e.target.value))} className="range-slider-input" />
@@ -375,19 +384,19 @@ export default function SegmentationPage() {
 
                 <div className="simulator-slider-row">
                   <div className="slider-field-header">
-                    <span>Cancellation / Return Friction Events</span>
-                    <span className="slider-val-tag">{cancellations} cancels</span>
+                    <span>Returned or Cancelled Orders</span>
+                    <span className="slider-val-tag">{cancellations} returns</span>
                   </div>
                   <input type="range" min="0" max="10" value={cancellations} onChange={(e) => setCancellations(Number(e.target.value))} className="range-slider-input" />
                 </div>
               </div>
 
-              {/* Right Column: Score & Benchmarks */}
+              {/* Right Column: Score & Comparison */}
               <div className="simulation-display-card">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span className="sim-metric-label">PREDICTED CHURN PROBABILITY</span>
+                  <span className="sim-metric-label">ESTIMATED DROP-OFF RISK</span>
                   <span className={`badge-tag ${churnPct >= 60 ? "danger" : churnPct >= 30 ? "warning" : "success"}`}>
-                    {report?.riskTier || "EVALUATING"}
+                    {report?.riskTier || "CHECKING"}
                   </span>
                 </div>
 
@@ -401,21 +410,21 @@ export default function SegmentationPage() {
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                   <div className="dossier-stat">
-                    <span className="stat-sublabel">Forecast 12M CLV</span>
+                    <span className="stat-sublabel">Expected 12M Spend</span>
                     <span className="stat-highlight">{currFmt.format(report?.clvPred || 0)}</span>
                   </div>
                   <div className="dossier-stat">
-                    <span className="stat-sublabel">Assigned Tier</span>
+                    <span className="stat-sublabel">Customer Group</span>
                     <span className="stat-highlight">{report?.segment || "-"}</span>
                   </div>
                   <div className="dossier-stat">
-                    <span className="stat-sublabel">Spend Rank (Portfolio)</span>
+                    <span className="stat-sublabel">Spending Rank</span>
                     <span className="stat-highlight" style={{ fontSize: "15px" }}>
-                      {report?.benchmarks?.spendPercentile ?? "-"}th Pct
+                      Top {report?.benchmarks?.spendPercentile !== undefined ? Math.max(1, 100 - report.benchmarks.spendPercentile) : "-"}%
                     </span>
                   </div>
                   <div className="dossier-stat">
-                    <span className="stat-sublabel">Segment Avg Churn</span>
+                    <span className="stat-sublabel">Group Average Risk</span>
                     <span className="stat-highlight" style={{ fontSize: "15px" }}>
                       {report?.benchmarks?.segmentAvgChurnPct ?? "-"}%
                     </span>
@@ -425,11 +434,11 @@ export default function SegmentationPage() {
                 {report?.recommendedVoucherSpec && (
                   <div className="dossier-action-section" style={{ marginTop: "4px" }}>
                     <div className="action-rule-header">
-                      <strong>Recommended Voucher Implementation</strong>
+                      <strong>Suggested Voucher Offer</strong>
                       <span className="badge-tag success">-{report.recommendedVoucherSpec.expectedChurnDropPct} pts Risk Drop</span>
                     </div>
                     <p style={{ fontSize: "12px", color: "var(--text-sub)", margin: "4px 0 8px", lineHeight: 1.45 }}>
-                      <b>{report.recommendedVoucherSpec.campaignName}:</b> Grant ₹{report.recommendedVoucherSpec.voucherValue} incentive with a <b>₹{report.recommendedVoucherSpec.minOrderValue} minimum basket</b> ({report.recommendedVoucherSpec.validityDays}-day expiry).
+                      <b>{report.recommendedVoucherSpec.campaignName}:</b> Offer ₹{report.recommendedVoucherSpec.voucherValue} off with a <b>₹{report.recommendedVoucherSpec.minOrderValue} minimum order</b> ({report.recommendedVoucherSpec.validityDays}-day limit).
                     </p>
                     <p style={{ fontSize: "11px", color: "var(--text-muted)", marginBottom: "10px" }}>
                       {report.recommendedVoucherSpec.rationale}
@@ -440,7 +449,7 @@ export default function SegmentationPage() {
                       onClick={() => navigate(`/campaigns?cohort=${report.recommendedVoucherSpec.campaignId}`)}
                     >
                       <Send size={13} />
-                      <span>Model Full Voucher Implementation in Campaign Studio</span>
+                      <span>Plan This Offer in Voucher Studio</span>
                     </button>
                   </div>
                 )}
@@ -448,17 +457,17 @@ export default function SegmentationPage() {
             </div>
           </div>
 
-          {/* Two-Column Deep Diagnostic Report */}
+          {/* Two-Column Diagnostic Report */}
           {report && (
             <div className="report-two-col">
-              {/* Feature Attribution Waterfall */}
+              {/* Key Factors Behind Forecast */}
               <div className="panel-card" style={{ marginBottom: 0 }}>
                 <div className="panel-card-header">
                   <div>
-                    <h3>Feature Attribution Diagnostic</h3>
-                    <p>Exact Spark MLlib Logistic Regression weight &amp; contribution per input variable</p>
+                    <h3>Key Habits Affecting Retention</h3>
+                    <p>How each shopping habit increases or reduces the risk of losing this customer</p>
                   </div>
-                  <span className="panel-header-pill">6 Features</span>
+                  <span className="panel-header-pill">6 Habits</span>
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -469,7 +478,7 @@ export default function SegmentationPage() {
                         <div className="attr-header">
                           <strong style={{ color: "var(--text-main)" }}>{a.label}</strong>
                           <span className={`badge-tag ${isRisk ? "danger" : "success"}`}>
-                            {a.sharePct}% share · {a.direction}
+                            {a.sharePct}% influence · {a.direction}
                           </span>
                         </div>
                         <div className="attr-bar-track">
@@ -482,8 +491,8 @@ export default function SegmentationPage() {
                           />
                         </div>
                         <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
-                          <span>Input: {a.rawValue} (z={a.zScore})</span>
-                          <span>Logit Coeff: {a.churnWeight} | CLV Impact: {a.clvImpact >= 0 ? "+" : ""}₹{a.clvImpact}</span>
+                          <span>Recorded Value: {a.rawValue} ({a.zScore > 0.2 ? "Above Store Avg" : a.zScore < -0.2 ? "Below Store Avg" : "Near Store Avg"})</span>
+                          <span>12M Spend Effect: {a.clvImpact >= 0 ? "+" : ""}₹{a.clvImpact}</span>
                         </div>
                       </div>
                     );
@@ -491,14 +500,14 @@ export default function SegmentationPage() {
                 </div>
               </div>
 
-              {/* Counterfactual Interventions */}
+              {/* What-If Scenarios */}
               <div className="panel-card" style={{ marginBottom: 0 }}>
                 <div className="panel-card-header">
                   <div>
-                    <h3>Counterfactual &quot;What-If&quot; Interventions</h3>
-                    <p>How targeted actions alter predicted churn and 12-month CLV in Spark MLlib</p>
+                    <h3>What Happens Next (&quot;What-If&quot; Scenarios)</h3>
+                    <p>See how customer loyalty and yearly spend change with a quick repeat order or resolved return</p>
                   </div>
-                  <span className="panel-header-pill">Actionable Intelligence</span>
+                  <span className="panel-header-pill">Action Outlook</span>
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -519,17 +528,17 @@ export default function SegmentationPage() {
 
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px", paddingTop: "6px", borderTop: "1px dashed var(--border-color)", fontSize: "11.5px" }}>
                           <div>
-                            <span style={{ color: "var(--text-muted)", display: "block" }}>New Churn Risk</span>
+                            <span style={{ color: "var(--text-muted)", display: "block" }}>Updated Risk</span>
                             <strong style={{ fontFamily: "var(--font-mono)", color: improves ? "var(--success)" : "var(--danger)" }}>
                               {Math.round(cf.newChurnProb * 1000) / 10}%
                             </strong>
                           </div>
                           <div>
-                            <span style={{ color: "var(--text-muted)", display: "block" }}>Projected CLV</span>
+                            <span style={{ color: "var(--text-muted)", display: "block" }}>Expected 12M Spend</span>
                             <strong style={{ fontFamily: "var(--font-mono)" }}>{currFmt.format(cf.newClvPred)}</strong>
                           </div>
                           <div>
-                            <span style={{ color: "var(--text-muted)", display: "block" }}>New Tier</span>
+                            <span style={{ color: "var(--text-muted)", display: "block" }}>Customer Group</span>
                             <strong>{cf.newSegment}</strong>
                           </div>
                         </div>
@@ -544,23 +553,23 @@ export default function SegmentationPage() {
       )}
 
       {/* =========================================================================
-          TAB 2: Interactive 2D Sensitivity Matrix
+          TAB 2: Quick Risk Lookup Grid
          ========================================================================= */}
       {activeTab === "matrix" && (
         <div className="panel-card">
           <div className="panel-card-header">
             <div>
-              <h3>Interactive 2D Behavioral Sensitivity Matrix</h3>
-              <p>Click any cell below to inject that Dormancy &times; Frequency state directly into the Diagnostic Simulator</p>
+              <h3>Quick Retention Risk Grid</h3>
+              <p>Click any cell below to load that combination of days since last order and total orders into the simulator</p>
             </div>
-            <span className="panel-header-pill">Click Any Cell to Simulate</span>
+            <span className="panel-header-pill">Click Any Cell to Test</span>
           </div>
 
           <div className="table-responsive-container">
             <table className="sensitivity-matrix-table">
               <thead>
                 <tr>
-                  <th style={{ textAlign: "left" }}>Dormancy (Recency) \ Orders</th>
+                  <th style={{ textAlign: "left" }}>Days Quiet \ Completed Orders</th>
                   {freqSteps.map((f) => (
                     <th key={f}>{f} Order{f > 1 ? "s" : ""}</th>
                   ))}
@@ -569,7 +578,7 @@ export default function SegmentationPage() {
               <tbody>
                 {recencySteps.map((r) => (
                   <tr key={r}>
-                    <td style={{ textAlign: "left", fontWeight: "700" }}>{r} Days Dormant</td>
+                    <td style={{ textAlign: "left", fontWeight: "700" }}>{r} Days Quiet</td>
                     {freqSteps.map((f) => {
                       const risk = calculateMatrixRisk(r, f);
                       const cellClass =
@@ -584,12 +593,12 @@ export default function SegmentationPage() {
                           key={f}
                           className={cellClass}
                           style={{ cursor: "pointer" }}
-                          title={`Click to simulate Recency=${r}d, Frequency=${f}`}
+                          title={`Click to test ${r} days since last order, ${f} orders`}
                           onClick={() => {
                             setRecency(r);
                             setFrequency(f);
                             setActiveTab("simulator");
-                            setNotice(`Simulated matrix state: ${r} days dormant, ${f} orders`);
+                            setNotice(`Loaded scenario: ${r} days quiet, ${f} completed orders`);
                             setTimeout(() => setNotice(""), 3000);
                           }}
                         >
@@ -606,22 +615,22 @@ export default function SegmentationPage() {
       )}
 
       {/* =========================================================================
-          TAB 3: Decision Threshold & Real Portfolio Impact Calibration
+          TAB 3: Outreach Alert Cutoff
          ========================================================================= */}
       {activeTab === "threshold" && (
         <div className="panel-card">
           <div className="panel-card-header">
             <div>
-              <h3>Decision Threshold &amp; Real Portfolio Cutoff Calibration</h3>
-              <p>Evaluate how shifting the churn alert threshold impacts real flagged accounts across the active dataset portfolio and holdout accuracy</p>
+              <h3>Customer Follow-Up Alert Cutoff</h3>
+              <p>Choose the risk cutoff percentage to see how many customers qualify for retention offers and how well past store orders match</p>
             </div>
-            <span className="panel-header-pill">Live Portfolio Calibration</span>
+            <span className="panel-header-pill">Alert Cutoff Tool</span>
           </div>
 
           <div className="simulator-slider-row" style={{ maxWidth: "540px", marginBottom: "22px" }}>
             <div className="slider-field-header">
-              <span>Intervention Trigger Probability Cutoff (p)</span>
-              <span className="slider-val-tag">{decisionThreshold.toFixed(2)} ({Math.round(decisionThreshold * 100)}%)</span>
+              <span>Follow-Up Alert Cutoff Percentage</span>
+              <span className="slider-val-tag">{Math.round(decisionThreshold * 100)}% Risk or Higher</span>
             </div>
             <input
               type="range"
@@ -640,59 +649,59 @@ export default function SegmentationPage() {
                 <div className="metric-box">
                   <div className="metric-accent-line" style={{ background: "var(--grad-danger)" }} />
                   <div className="metric-box-header">
-                    <span className="metric-box-title">FLAGGED AT-RISK ACCOUNTS</span>
+                    <span className="metric-box-title">CUSTOMERS FLAGGED FOR OFFERS</span>
                   </div>
                   <div className="metric-box-value" style={{ color: "var(--danger)" }}>
                     {thresholdEval.flaggedAccounts?.toLocaleString()}
                   </div>
                   <div className="metric-box-footer">
-                    <span className="footer-code">{thresholdEval.flaggedPct}% of {(mlOverview?.customersScored ?? 0).toLocaleString()} portfolio</span>
-                    <span className="footer-desc">Eligible for retention outreach</span>
+                    <span className="footer-code">{thresholdEval.flaggedPct}% of {(mlOverview?.customersScored ?? 0).toLocaleString()} buyers</span>
+                    <span className="footer-desc">Recommended for retention follow-up</span>
                   </div>
                 </div>
 
                 <div className="metric-box">
                   <div className="metric-accent-line" style={{ background: "var(--grad-amber)" }} />
                   <div className="metric-box-header">
-                    <span className="metric-box-title">AT-RISK HISTORICAL GMV</span>
+                    <span className="metric-box-title">AT-RISK PAST SALES</span>
                   </div>
                   <div className="metric-box-value">{currFmt.format(thresholdEval.atRiskHistoricalGmv || 0)}</div>
                   <div className="metric-box-footer">
-                    <span className="footer-code">Revenue Exposure</span>
-                    <span className="footer-desc">Historical spend of flagged tier</span>
+                    <span className="footer-code">Sales Value to Protect</span>
+                    <span className="footer-desc">Total historical spend of flagged group</span>
                   </div>
                 </div>
 
                 <div className="metric-box">
                   <div className="metric-accent-line" style={{ background: "var(--grad-primary)" }} />
                   <div className="metric-box-header">
-                    <span className="metric-box-title">HOLDOUT PRECISION / RECALL</span>
+                    <span className="metric-box-title">ALERT ACCURACY CHECK</span>
                   </div>
                   <div className="metric-box-value" style={{ fontSize: "24px" }}>
-                    {thresholdEval.precision} / {thresholdEval.recall}
+                    {Math.round((thresholdEval.precision || 0) * 100)}% Hit / {Math.round((thresholdEval.recall || 0) * 100)}% Caught
                   </div>
                   <div className="metric-box-footer">
-                    <span className="footer-code">Balanced F1: {thresholdEval.f1}</span>
-                    <span className="footer-desc">180-day temporal split validation</span>
+                    <span className="footer-code">Balance Score: {Math.round((thresholdEval.f1 || 0) * 100)}%</span>
+                    <span className="footer-desc">Tested on past 6 months of store orders</span>
                   </div>
                 </div>
               </section>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", maxWidth: "560px" }}>
                 <div className="dossier-stat" style={{ borderLeft: "4px solid var(--success)" }}>
-                  <span className="stat-sublabel">True Positives (Correct Churn)</span>
+                  <span className="stat-sublabel">Correctly Spotted Leaving Customers</span>
                   <span className="stat-highlight">{thresholdEval.tp}</span>
                 </div>
                 <div className="dossier-stat" style={{ borderLeft: "4px solid var(--warning)" }}>
-                  <span className="stat-sublabel">False Positives (Over-Subsidy Risk)</span>
+                  <span className="stat-sublabel">Extra Alerts (Still Active Buyers)</span>
                   <span className="stat-highlight">{thresholdEval.fp}</span>
                 </div>
                 <div className="dossier-stat" style={{ borderLeft: "4px solid var(--danger)" }}>
-                  <span className="stat-sublabel">False Negatives (Missed Churners)</span>
+                  <span className="stat-sublabel">Missed Leaving Customers</span>
                   <span className="stat-highlight">{thresholdEval.fn}</span>
                 </div>
                 <div className="dossier-stat" style={{ borderLeft: "4px solid var(--success)" }}>
-                  <span className="stat-sublabel">True Negatives (Correct Healthy)</span>
+                  <span className="stat-sublabel">Correctly Marked Loyal Buyers</span>
                   <span className="stat-highlight">{thresholdEval.tn}</span>
                 </div>
               </div>
@@ -702,7 +711,7 @@ export default function SegmentationPage() {
       )}
 
       {/* =========================================================================
-          TAB 4: Spark MLlib Governance & Weights Report
+          TAB 4: Forecast Accuracy & Customer Groups
          ========================================================================= */}
       {activeTab === "model_report" && (
         <>
@@ -710,66 +719,66 @@ export default function SegmentationPage() {
             <div className="metric-box">
               <div className="metric-accent-line" style={{ background: "var(--grad-primary)" }} />
               <div className="metric-box-header">
-                <span className="metric-box-title">HOLDOUT CHURN ROC-AUC</span>
+                <span className="metric-box-title">RETENTION FORECAST ACCURACY</span>
                 <div className="metric-box-icon" style={{ background: "var(--primary-light)", color: "var(--primary)" }}>
                   <Award size={18} />
                 </div>
               </div>
-              <div className="metric-box-value">{mlOverview?.auc ?? "-"}</div>
+              <div className="metric-box-value">{mlOverview?.auc ? `${(mlOverview.auc * 100).toFixed(1)}%` : "-"}</div>
               <div className="metric-box-footer">
-                <span className="footer-code">Logistic Regression</span>
-                <span className="footer-desc">Cutoff split: {mlOverview?.cutoffDate ?? "-"}</span>
+                <span className="footer-code">Order Pattern Check</span>
+                <span className="footer-desc">Tested from date: {mlOverview?.cutoffDate ?? "-"}</span>
               </div>
             </div>
 
             <div className="metric-box">
               <div className="metric-accent-line" style={{ background: "var(--grad-purple)" }} />
               <div className="metric-box-header">
-                <span className="metric-box-title">12M CLV FORECAST R²</span>
+                <span className="metric-box-title">SPEND FORECAST MATCH</span>
                 <div className="metric-box-icon" style={{ background: "var(--purple-light)", color: "var(--purple)" }}>
                   <BarChart3 size={18} />
                 </div>
               </div>
-              <div className="metric-box-value">{mlOverview?.r2 ?? "-"}</div>
+              <div className="metric-box-value">{mlOverview?.r2 ? `${(mlOverview.r2 * 100).toFixed(1)}%` : "-"}</div>
               <div className="metric-box-footer">
-                <span className="footer-code">Linear Regression</span>
-                <span className="footer-desc">Standardized log-RFM features</span>
+                <span className="footer-code">12-Month Spend Guide</span>
+                <span className="footer-desc">Based on past order &amp; spend habits</span>
               </div>
             </div>
 
             <div className="metric-box">
               <div className="metric-accent-line" style={{ background: "var(--grad-success)" }} />
               <div className="metric-box-header">
-                <span className="metric-box-title">PROFILED PORTFOLIO</span>
+                <span className="metric-box-title">CUSTOMERS ANALYZED</span>
               </div>
               <div className="metric-box-value">{(mlOverview?.customersScored ?? 0).toLocaleString()}</div>
               <div className="metric-box-footer">
-                <span className="footer-code" style={{ color: "var(--success)" }}>100% Scored in HBase</span>
-                <span className="footer-desc">Zero lookahead data leakage</span>
+                <span className="footer-code" style={{ color: "var(--success)" }}>100% Store Coverage</span>
+                <span className="footer-desc">Evaluated from verified sales orders</span>
               </div>
             </div>
           </section>
 
-          {/* Real Segment Cohort Metrics Table */}
+          {/* Real Customer Group Averages Table */}
           <div className="panel-card">
             <div className="panel-card-header">
               <div>
-                <h3>K-Means Behavioral Tier Statistics (Real Data)</h3>
-                <p>Live averages aggregated across all {(mlOverview?.customersScored ?? 0).toLocaleString()} dataset customer profiles</p>
+                <h3>Customer Group Averages</h3>
+                <p>Live spending, order gap, and risk averages across {(mlOverview?.customersScored ?? 0).toLocaleString()} store buyers</p>
               </div>
-              <span className="panel-header-pill">4 Clusters</span>
+              <span className="panel-header-pill">4 Buyer Groups</span>
             </div>
 
             <div className="table-responsive-container">
               <table className="enterprise-data-table">
                 <thead>
                   <tr>
-                    <th>Customer Segment</th>
-                    <th style={{ textAlign: "right" }}>Accounts</th>
-                    <th style={{ textAlign: "right" }}>Avg Historical Spend</th>
-                    <th style={{ textAlign: "right" }}>Avg Forecast CLV</th>
-                    <th style={{ textAlign: "right" }}>Avg Dormancy</th>
-                    <th style={{ textAlign: "right" }}>Avg Churn Risk</th>
+                    <th>Customer Group</th>
+                    <th style={{ textAlign: "right" }}>Customers</th>
+                    <th style={{ textAlign: "right" }}>Avg Past Spend</th>
+                    <th style={{ textAlign: "right" }}>Avg Expected 12M Spend</th>
+                    <th style={{ textAlign: "right" }}>Avg Days Quiet</th>
+                    <th style={{ textAlign: "right" }}>Avg Drop-Off Risk</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -790,13 +799,13 @@ export default function SegmentationPage() {
             </div>
           </div>
 
-          {/* Trained Feature Weights */}
+          {/* Shopping Habit Drivers Table */}
           {modelParams && (
             <div className="panel-card">
               <div className="panel-card-header">
                 <div>
-                  <h3>Trained Spark MLlib Standardization &amp; Regression Weights</h3>
-                  <p>Exported directly from <code>ml_model_params.json</code> used for &lt;1ms JVM scoring</p>
+                  <h3>How Customer Shopping Habits Affect Forecasts</h3>
+                  <p>Live store benchmarks showing which habits raise drop-off risk or grow 12-month spending</p>
                 </div>
               </div>
 
@@ -804,20 +813,20 @@ export default function SegmentationPage() {
                 <table className="enterprise-data-table">
                   <thead>
                     <tr>
-                      <th>Feature</th>
-                      <th style={{ textAlign: "right" }}>Scaler Mean</th>
-                      <th style={{ textAlign: "right" }}>Scaler Std Dev</th>
-                      <th style={{ textAlign: "right" }}>Logistic Churn Weight</th>
-                      <th style={{ textAlign: "right" }}>Linear CLV Weight</th>
+                      <th>Shopping Habit</th>
+                      <th style={{ textAlign: "right" }}>Store Average Score</th>
+                      <th style={{ textAlign: "right" }}>Typical Spread</th>
+                      <th style={{ textAlign: "right" }}>Drop-Off Risk Effect</th>
+                      <th style={{ textAlign: "right" }}>12-Month Spend Effect</th>
                     </tr>
                   </thead>
                   <tbody>
                     {(modelParams.features || []).map((fName, idx) => (
                       <tr key={fName}>
-                        <td><span className="code-identifier">{fName}</span></td>
-                        <td style={{ textAlign: "right" }}><span className="currency-num">{(modelParams.scaler_mean?.[idx] || 0).toFixed(3)}</span></td>
-                        <td style={{ textAlign: "right" }}><span className="currency-num">{(modelParams.scaler_std?.[idx] || 1).toFixed(3)}</span></td>
-                        <td style={{ textAlign: "right" }}><span className="currency-num">{(modelParams.churn_model?.coefficients?.[idx] || 0).toFixed(4)}</span></td>
+                        <td><strong>{FEATURE_HUMAN_NAMES[fName] || fName}</strong></td>
+                        <td style={{ textAlign: "right" }}><span className="currency-num">{(modelParams.scaler_mean?.[idx] || 0).toFixed(2)}</span></td>
+                        <td style={{ textAlign: "right" }}><span className="currency-num">{(modelParams.scaler_std?.[idx] || 1).toFixed(2)}</span></td>
+                        <td style={{ textAlign: "right" }}><span className="currency-num">{(modelParams.churn_model?.coefficients?.[idx] || 0).toFixed(3)}</span></td>
                         <td style={{ textAlign: "right" }}><span className="currency-num">{Math.round(modelParams.spend_model?.coefficients?.[idx] || 0).toLocaleString()}</span></td>
                       </tr>
                     ))}

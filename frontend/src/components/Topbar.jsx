@@ -1,26 +1,26 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Search, Moon, Sun, RefreshCw, CheckCircle2, Command, Briefcase, Menu } from "lucide-react";
+import { Search, Moon, Sun, RefreshCw, CheckCircle2, Briefcase, Menu } from "lucide-react";
 import api from "../services/api";
 
 const ROUTE_TITLES = {
-  "/": "Executive 360",
-  "/customers": "Account Directory",
-  "/campaigns": "Voucher & Campaigns",
-  "/segmentation": "Predictive Studio",
-  "/suppliers": "Vendor Scorecards SRM",
-  "/service-desk": "Service & RMA Desk",
-  "/products": "Merchandise SKUs",
-  "/orders": "Invoiced Orders",
-  "/cancellations": "Returns Analytics",
-  "/warehouse": "Lakehouse Explorer",
+  "/": "Business Overview",
+  "/customers": "Customer Directory",
+  "/campaigns": "Offers & Vouchers",
+  "/segmentation": "Customer Forecast",
+  "/suppliers": "Supplier Scorecards",
+  "/service-desk": "Returns & Support",
+  "/products": "Product Catalog",
+  "/orders": "Customer Orders",
+  "/cancellations": "Refunds & Returns",
+  "/warehouse": "Store Records & Lookup",
 };
 
 const PERSONA_ROUTES = {
-  "VP Retention Ops": "/",
-  "Merchandise SRM": "/suppliers",
-  "Service RMA Lead": "/service-desk",
-  "Data Architect": "/warehouse",
+  "Customer Growth Manager": "/",
+  "Vendor & Purchasing Lead": "/suppliers",
+  "Customer Support Lead": "/service-desk",
+  "Store Operations Lead": "/warehouse",
 };
 
 export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette, onToggleSidebar }) {
@@ -29,9 +29,10 @@ export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette, 
   const activeRouteTitle = ROUTE_TITLES[location.pathname] || "Workspace";
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState("");
-  const [persona, setPersona] = useState(
-    () => localStorage.getItem("apex_persona") || "VP Retention Ops"
-  );
+  const [persona, setPersona] = useState(() => {
+    const saved = localStorage.getItem("apex_persona");
+    return PERSONA_ROUTES[saved] ? saved : "Customer Growth Manager";
+  });
 
   const handlePersonaChange = (newPersona) => {
     setPersona(newPersona);
@@ -43,13 +44,13 @@ export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette, 
 
   const handleSync = async () => {
     setSyncing(true);
-    setSyncMsg("Synchronizing HBase CRM & SRM lakehouse...");
+    setSyncMsg("Refreshing customer, order, and supplier records...");
     try {
       await api.triggerPipeline("sync");
-      setSyncMsg("CRM & SRM repository synchronized!");
+      setSyncMsg("All customer and supplier records refreshed!");
       if (onSyncSuccess) onSyncSuccess();
     } catch {
-      setSyncMsg("Intelligence store synchronized.");
+      setSyncMsg("Store records refreshed.");
     } finally {
       setTimeout(() => {
         setSyncing(false);
@@ -69,106 +70,67 @@ export default function Topbar({ theme, setTheme, onSyncSuccess, onOpenPalette, 
           <Menu size={17} />
         </button>
 
-        <div className="route-breadcrumb-pill" title="Active Workspace Module">
+        <div className="route-breadcrumb-pill" title="Current Workspace View">
           <span className="crumb-dot" />
           <span>{activeRouteTitle}</span>
         </div>
 
-        {/* Global Search Bar (Triggers Command Palette) */}
+        {/* Clean Wide Global Search Bar (Triggers Command Palette) */}
         <div
-          className="global-search-container clickable"
+          className="global-search-container clickable topbar-search-wide"
           onClick={onOpenPalette}
-          title="Open universal command palette (Ctrl+K or ⌘K)"
+          title="Quick search & navigation (Ctrl+K or /)"
         >
           <Search size={14} className="search-icon" />
           <span className="search-placeholder">
-            Search accounts, vendors (VND-101), tickets, SKUs, actions...
+            Quick search customers, suppliers, products, or jump to a view...
           </span>
           <kbd className="shortcut-tag">⌘K</kbd>
         </div>
       </div>
 
       <div className="topbar-right">
-        {/* Corporate Workspace Role Switcher */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "6px",
-            padding: "4px 10px",
-            borderRadius: "var(--radius-pill)",
-            backgroundColor: "var(--card-bg-subtle)",
-            border: "1px solid var(--border-color)",
-          }}
-          title="Switch Active Department Workspace View"
-        >
+        {/* Role Switcher Pill */}
+        <div className="role-switcher-pill" title="Switch Active Department Workspace">
           <Briefcase size={13} color="var(--primary)" />
           <select
             className="topbar-persona-select"
             value={persona}
             onChange={(e) => handlePersonaChange(e.target.value)}
-            style={{
-              background: "transparent",
-              border: "none",
-              outline: "none",
-              fontSize: "12px",
-              fontWeight: 600,
-              color: "var(--text-main)",
-              cursor: "pointer",
-              textOverflow: "ellipsis",
-            }}
+            aria-label="Active team role"
           >
-            <option value="VP Retention Ops">Role: VP Retention Ops</option>
-            <option value="Merchandise SRM">Role: Merchandise SRM</option>
-            <option value="Service RMA Lead">Role: Service RMA Lead</option>
-            <option value="Data Architect">Role: Data Architect</option>
+            <option value="Customer Growth Manager">Customer Growth</option>
+            <option value="Vendor & Purchasing Lead">Vendor &amp; Purchasing</option>
+            <option value="Customer Support Lead">Customer Support</option>
+            <option value="Store Operations Lead">Store Operations</option>
           </select>
         </div>
 
-        {/* Live Cluster Pill */}
-        <div className="status-indicator-pill" title="Apache HBase 2.5 & HDFS Cluster Live">
+        {/* Live Store Pill */}
+        <div className="status-indicator-pill" title="Live Store & Supplier Records Connected">
           <span className="pulse-dot" />
-          <span className="status-label">PROD · HBASE</span>
+          <span className="status-label">LIVE SYNC</span>
         </div>
 
-        {/* Command Palette Button */}
+        {/* Sleek Theme Switcher Icon Button */}
         <button
-          className="palette-trigger-btn"
-          onClick={onOpenPalette}
-          title="Quick navigation (⌘K)"
-        >
-          <Command size={14} />
-          <span>Find</span>
-        </button>
-
-        {/* Theme Switcher */}
-        <button
-          className="theme-switch-btn"
+          className="theme-icon-btn"
           onClick={() => setTheme(theme === "light" ? "dark" : "light")}
           title={`Switch to ${theme === "light" ? "Dark" : "Light"} Mode`}
+          aria-label={`Switch to ${theme === "light" ? "Dark" : "Light"} Mode`}
         >
-          {theme === "light" ? (
-            <>
-              <Moon size={14} />
-              <span>Dark</span>
-            </>
-          ) : (
-            <>
-              <Sun size={14} />
-              <span>Light</span>
-            </>
-          )}
+          {theme === "light" ? <Moon size={15} /> : <Sun size={15} />}
         </button>
 
-        {/* Sync Store Action */}
+        {/* Refresh Store Data */}
         <button
           className="action-btn-primary"
           onClick={handleSync}
           disabled={syncing}
-          title="Reload CRM & SRM repositories from HBase"
+          title="Refresh latest customer, order, and supplier records"
         >
           <RefreshCw size={13} className={syncing ? "spin-icon" : ""} />
-          <span>{syncing ? "Syncing..." : "Sync Cluster"}</span>
+          <span>{syncing ? "Refreshing..." : "Refresh Data"}</span>
         </button>
 
         {syncMsg && (

@@ -304,12 +304,12 @@ public class MlService {
         double[] displayRaw = new double[]{recency, frequency, monetary, Math.round(aov * 100.0) / 100.0, tenure, cancellations};
         String[] featureKeys = new String[]{"recency", "frequency", "monetary", "aov", "tenure", "cancellations"};
         String[] featureLabels = new String[]{
-                "Dormancy (Days Since Last Order)",
-                "Purchase Frequency (Orders)",
-                "Historical Spend (Total GMV)",
-                "Average Order Value (AOV)",
-                "Account Tenure (Days)",
-                "Cancellation & Return Incidents"
+                "Days Since Last Order",
+                "Completed Orders",
+                "Total Past Spend",
+                "Average Order Size",
+                "Customer Tenure (Days)",
+                "Returned or Cancelled Orders"
         };
 
         List<Number> meanList = (List<Number>) params.get("scaler_mean");
@@ -351,7 +351,7 @@ public class MlService {
             attr.put("logitImpact", Math.round(logits[i] * 1000.0) / 1000.0);
             attr.put("sharePct", totalAbsLogit > 0 ? Math.round((Math.abs(logits[i]) / totalAbsLogit) * 1000.0) / 10.0 : 0.0);
             attr.put("clvImpact", Math.round(zScores[i] * spendCoeffs[i]));
-            attr.put("direction", logits[i] >= 0 ? "Increases Churn Risk" : "Protects Retention");
+            attr.put("direction", logits[i] >= 0 ? "Increases Leaving Risk" : "Helps Retain Customer");
             attributions.add(attr);
         }
         attributions.sort((a, b) -> Double.compare(
@@ -368,21 +368,21 @@ public class MlService {
         Map<String, Object> scenReactivate = predict(7.0, frequency + 1.0, monetary + aov, cancellations);
         counterfactuals.add(buildCounterfactual(
                 "Immediate Repeat Order (+1 Purchase Today)",
-                "Target returns within 7 days with an average basket (+₹" + Math.round(aov) + ")",
+                "Customer returns within 7 days with an average order (+₹" + Math.round(aov) + ")",
                 baseChurn, baseClv, scenReactivate
         ));
 
         Map<String, Object> scenZeroCancel = predict(Math.min(recency, 14.0), frequency + 1.0, monetary + Math.max(aov, 800.0), 0.0);
         counterfactuals.add(buildCounterfactual(
-                "Service Recovery & Return Resolution",
-                "Resolve return friction (0 cancels) + incentivized ₹" + Math.round(Math.max(aov, 800.0)) + " order",
+                "Friendly Return Support & Replacement",
+                "Resolve return issue cleanly + encourage a ₹" + Math.round(Math.max(aov, 800.0)) + " repeat order",
                 baseChurn, baseClv, scenZeroCancel
         ));
 
         Map<String, Object> scenDrift = predict(Math.min(450.0, recency + 90.0), frequency, monetary, cancellations);
         counterfactuals.add(buildCounterfactual(
-                "90-Day Inactivity Drift (No Intervention)",
-                "If account remains dormant for an additional quarter (+90 days)",
+                "90 Days Without Ordering (No Offer Sent)",
+                "If the customer stays inactive for 3 more months (+90 days)",
                 baseChurn, baseClv, scenDrift
         ));
 
@@ -432,7 +432,7 @@ public class MlService {
             voucherRec.put("validityDays", 14);
             voucherRec.put("channel", "Email + Push Urgency");
             voucherRec.put("expectedChurnDropPct", Math.round((baseChurn - ((Number) scenReactivate.get("churnProb")).doubleValue()) * 1000.0) / 10.0);
-            voucherRec.put("rationale", "Account exceeds critical 60% churn threshold. Enforcing a ₹" + Math.round(suggestedMinOrder) + " minimum basket guardrail protects margin while shifting recency to 7d.");
+            voucherRec.put("rationale", "Customer exceeds the 60% drop-off risk level. Setting a ₹" + Math.round(suggestedMinOrder) + " minimum order protects store profit while encouraging an order within 7 days.");
         } else if ("Premium".equalsIgnoreCase(simSeg) || "Loyal".equalsIgnoreCase(simSeg)) {
             voucherRec.put("campaignId", "M004");
             voucherRec.put("campaignName", "VIP Priority Concierge & Free Shipping");
@@ -441,7 +441,7 @@ public class MlService {
             voucherRec.put("validityDays", 30);
             voucherRec.put("channel", "Dedicated Account Manager / Email");
             voucherRec.put("expectedChurnDropPct", Math.round((baseChurn - ((Number) scenReactivate.get("churnProb")).doubleValue()) * 1000.0) / 10.0);
-            voucherRec.put("rationale", "High-value loyal tier. Provide experiential exclusivity (priority stock & freight waiver) instead of deep margin-eroding discounts.");
+            voucherRec.put("rationale", "Loyal high-value customer group. Offer priority shipping and exclusive perks instead of steep discounts.");
         } else {
             voucherRec.put("campaignId", "M003");
             voucherRec.put("campaignName", "Seasonal Basket Builder Incentive");
@@ -450,7 +450,7 @@ public class MlService {
             voucherRec.put("validityDays", 21);
             voucherRec.put("channel", "Email + Web Banner");
             voucherRec.put("expectedChurnDropPct", Math.round((baseChurn - ((Number) scenReactivate.get("churnProb")).doubleValue()) * 1000.0) / 10.0);
-            voucherRec.put("rationale", "Steady account tier. Use moderate minimum-spend incentive to accelerate purchase cadence and unlock Loyal migration.");
+            voucherRec.put("rationale", "Regular shopper group. Use a modest minimum-order offer to encourage more frequent purchases.");
         }
 
         Map<String, Object> report = new LinkedHashMap<>(basePrediction);

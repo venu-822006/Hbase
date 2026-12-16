@@ -27,6 +27,14 @@ const compactCurr = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 2,
 });
 
+const ORDER_FIELD_LABELS = {
+  cid: "Customer ID",
+  ts14: "Order Timestamp",
+  invoice: "Order Number",
+  amount: "Order Total (₹)",
+  items: "Items Purchased",
+};
+
 export default function OrdersPage() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
@@ -113,18 +121,18 @@ export default function OrdersPage() {
       {/* Header */}
       <div className="panel-card-header" style={{ marginBottom: "22px" }}>
         <div>
-          <span className="eyebrow-badge">APEX COMMERCE · TRANSACTION REVENUE STREAM</span>
+          <span className="eyebrow-badge">APEX COMMERCE · COMPLETED SALES</span>
           <h1 className="hero-heading" style={{ fontSize: "28px", marginTop: "4px" }}>
-            Invoiced Orders &amp; <em>GMV Settlement</em>
+            Customer Orders &amp; <em>Purchase Totals</em>
           </h1>
           <p className="hero-paragraph" style={{ marginBottom: 0 }}>
-            {(stats?.totalOrders ?? 0).toLocaleString()} verified retail invoices totaling {compactCurr.format(stats?.totalVolume ?? 0)} settled across global wholesale &amp; retail accounts.
+            {(stats?.totalOrders ?? 0).toLocaleString()} completed store orders totaling {compactCurr.format(stats?.totalVolume ?? 0)} across registered buyers.
           </p>
         </div>
 
         <button className="secondary-button" onClick={handleExport}>
           <Download size={14} />
-          <span>Export View CSV</span>
+          <span>Download List</span>
         </button>
       </div>
 
@@ -133,22 +141,22 @@ export default function OrdersPage() {
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-primary)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">TOTAL SETTLED INVOICES</span>
+            <span className="metric-box-title">TOTAL COMPLETED ORDERS</span>
             <div className="metric-box-icon" style={{ background: "var(--primary-light)", color: "var(--primary)" }}>
               <ShoppingBag size={18} />
             </div>
           </div>
           <div className="metric-box-value">{(stats?.totalOrders ?? 0).toLocaleString()}</div>
           <div className="metric-box-footer">
-            <span className="footer-code" style={{ color: "var(--success)" }}>100% Ingested</span>
-            <span className="footer-desc">Indexed in HBase crm_orders</span>
+            <span className="footer-code" style={{ color: "var(--success)" }}>100% Verified</span>
+            <span className="footer-desc">All paid customer orders</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-success)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">GROSS MERCHANDISE VALUE</span>
+            <span className="metric-box-title">TOTAL ORDER SALES</span>
             <div className="metric-box-icon" style={{ background: "var(--success-light)", color: "var(--success)" }}>
               <DollarSign size={18} />
             </div>
@@ -156,22 +164,22 @@ export default function OrdersPage() {
           <div className="metric-box-value">{compactCurr.format(stats?.totalVolume ?? 0)}</div>
           <div className="metric-box-footer">
             <span className="footer-code">{currFmt.format(stats?.totalVolume ?? 0)}</span>
-            <span className="footer-desc">Verified settled invoice volume</span>
+            <span className="footer-desc">Confirmed sales volume</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-purple)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">AVERAGE ORDER VALUE (AOV)</span>
+            <span className="metric-box-title">AVERAGE ORDER VALUE</span>
             <div className="metric-box-icon" style={{ background: "var(--purple-light)", color: "var(--purple)" }}>
               <TrendingUp size={18} />
             </div>
           </div>
           <div className="metric-box-value">₹{(stats?.avgOrderValue ?? 0).toFixed(2)}</div>
           <div className="metric-box-footer">
-            <span className="footer-code">Per Settled Invoice</span>
-            <span className="footer-desc">Portfolio basket benchmark</span>
+            <span className="footer-code">Per Completed Order</span>
+            <span className="footer-desc">Average spend per order</span>
           </div>
         </div>
 
@@ -186,7 +194,7 @@ export default function OrdersPage() {
           <div className="metric-box-value">{((stats?.totalItems ?? 0) / 1000000).toFixed(2)}M</div>
           <div className="metric-box-footer">
             <span className="footer-code">{(stats?.totalItems ?? 0).toLocaleString()} units</span>
-            <span className="footer-desc">Verified positive line items</span>
+            <span className="footer-desc">Delivered order items</span>
           </div>
         </div>
       </section>
@@ -198,7 +206,7 @@ export default function OrdersPage() {
             <Search size={14} className="search-icon" />
             <input
               type="text"
-              placeholder="Search invoice number (489434) or customer ID (C014095)..."
+              placeholder="Search order number (489434) or customer ID (C014095)..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -211,8 +219,8 @@ export default function OrdersPage() {
           <div className="view-mode-toggle">
             {[
               { id: "ALL", label: "All Orders" },
-              { id: "MID", label: "Mid-Tier (₹500 – ₹2,000)" },
-              { id: "HIGH", label: "Enterprise VIP (> ₹2,000)" },
+              { id: "MID", label: "Mid-Size (₹500 – ₹2,000)" },
+              { id: "HIGH", label: "Large Orders (> ₹2,000)" },
             ].map((t) => (
               <button
                 key={t.id}
@@ -242,11 +250,11 @@ export default function OrdersPage() {
         >
           <div>
             <h3 style={{ fontSize: "15px", fontWeight: "700", color: "var(--text-main)", margin: 0 }}>
-              Settled Customer Orders
+              Completed Customer Orders
             </h3>
             <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
               Showing {orders.length > 0 ? page * pageSize + 1 : 0} –{" "}
-              {Math.min((page + 1) * pageSize, totalElements)} of {totalElements.toLocaleString()} invoices
+              {Math.min((page + 1) * pageSize, totalElements)} of {totalElements.toLocaleString()} orders
             </span>
           </div>
 
@@ -284,13 +292,13 @@ export default function OrdersPage() {
             <table className="enterprise-data-table">
               <thead>
                 <tr>
-                  <th>Invoice No</th>
+                  <th>Order No</th>
                   <th>Customer ID</th>
-                  <th>Settlement Date</th>
+                  <th>Order Date</th>
                   <th style={{ textAlign: "right" }}>Items Count</th>
-                  <th style={{ textAlign: "right" }}>Invoice Amount</th>
-                  <th>Settlement State</th>
-                  <th>Inspect</th>
+                  <th style={{ textAlign: "right" }}>Order Amount</th>
+                  <th>Order Status</th>
+                  <th>Details</th>
                 </tr>
               </thead>
               <tbody>
@@ -314,7 +322,7 @@ export default function OrdersPage() {
                       <span className="currency-num">{currFmt.format(o.amount)}</span>
                     </td>
                     <td>
-                      <span className="badge-tag success">SETTLED</span>
+                      <span className="badge-tag success">COMPLETED</span>
                     </td>
                     <td>
                       <button
@@ -324,7 +332,7 @@ export default function OrdersPage() {
                           openOrderInspect(o);
                         }}
                       >
-                        Inspect
+                        View Details
                       </button>
                     </td>
                   </tr>
@@ -353,27 +361,27 @@ export default function OrdersPage() {
           <div className="dossier-dialog" style={{ maxWidth: "540px" }} onClick={(e) => e.stopPropagation()}>
             <div className="dossier-header">
               <div>
-                <span className="eyebrow-badge">INVOICE SETTLEMENT RECORD</span>
+                <span className="eyebrow-badge">CUSTOMER ORDER RECEIPT</span>
                 <h2>#{selectedOrder.invoice}</h2>
-                <p>Account: {selectedOrder.customer_id} · Settlement Date: {selectedOrder.date}</p>
+                <p>Customer: {selectedOrder.customer_id} · Order Date: {selectedOrder.date}</p>
               </div>
               <button className="dossier-close-btn" onClick={() => setSelectedOrder(null)}>✕</button>
             </div>
 
             <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Invoiced Amount</span>
+                <span className="stat-sublabel">Order Total</span>
                 <span className="stat-highlight" style={{ color: "var(--success)" }}>
                   {currFmt.format(selectedOrder.amount)}
                 </span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Purchased Quantity</span>
+                <span className="stat-sublabel">Items Purchased</span>
                 <span className="stat-highlight">{selectedOrder.items} units</span>
               </div>
               {inspectMeta.customer && (
                 <div className="dossier-stat">
-                  <span className="stat-sublabel">Account Tier · Country</span>
+                  <span className="stat-sublabel">Customer Group · Country</span>
                   <span className="stat-highlight" style={{ fontSize: "14px" }}>
                     {inspectMeta.customer.segment} · {inspectMeta.customer.country}
                   </span>
@@ -383,13 +391,13 @@ export default function OrdersPage() {
 
             <div className="dossier-action-section">
               <div className="action-rule-header">
-                <strong>HBase Composite RowKey Mapping</strong>
+                <strong>Verified Order Details</strong>
                 <span className="badge-tag info">
-                  crm_orders {inspectMeta.probe?.latencyMs ? `· ${inspectMeta.probe.latencyMs}ms` : ""}
+                  Verified Store Record
                 </span>
               </div>
               <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--primary)", margin: "6px 0 12px", wordBreak: "break-all" }}>
-                {selectedOrder.customer_id}#{selectedOrder.ts14 || selectedOrder.date?.replace(/[- :]/g, "").slice(0, 14)}#{selectedOrder.invoice}
+                Order Ref: {selectedOrder.customer_id} · #{selectedOrder.invoice}
               </p>
 
               {inspectMeta.loading ? (
@@ -399,16 +407,16 @@ export default function OrdersPage() {
                   <table className="enterprise-data-table">
                     <thead>
                       <tr>
-                        <th>Family</th>
-                        <th>Qualifier</th>
-                        <th>Live Cell Value</th>
+                        <th>Category</th>
+                        <th>Detail Field</th>
+                        <th>Recorded Value</th>
                       </tr>
                     </thead>
                     <tbody>
                       {inspectMeta.probe.cells.map((cell, i) => (
                         <tr key={`${cell.qualifier}-${i}`}>
-                          <td><span className="badge-tag info">{cell.family}</span></td>
-                          <td style={{ fontFamily: "var(--font-mono)", fontWeight: 700 }}>{cell.qualifier}</td>
+                          <td><span className="badge-tag info">Order Info</span></td>
+                          <td style={{ fontWeight: 700 }}>{ORDER_FIELD_LABELS[cell.qualifier] || cell.qualifier}</td>
                           <td style={{ fontFamily: "var(--font-mono)", color: "var(--success)" }}>{cell.value}</td>
                         </tr>
                       ))}
@@ -427,7 +435,7 @@ export default function OrdersPage() {
                   }}
                 >
                   <User size={13} />
-                  <span>Open Customer Dossier</span>
+                  <span>View Customer Profile</span>
                 </button>
                 <button className="primary-button" onClick={() => setSelectedOrder(null)}>
                   Done

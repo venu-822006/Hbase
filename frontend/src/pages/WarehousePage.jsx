@@ -18,6 +18,116 @@ import {
 import api from "../services/api";
 import TableSkeleton from "../components/TableSkeleton";
 
+const BOOK_LABELS = {
+  crm_customer: "Customer Profiles",
+  crm_orders: "Completed Orders",
+  crm_cancellations: "Returns & Refunds",
+  crm_interaction: "Sent Offers & Vouchers",
+  crm_campaign: "Promotion Programs",
+  srm_vendor_po: "Supplier Orders & Reviews",
+  srm_service_ticket: "Support & Return Claims",
+};
+
+const DATASET_DISPLAY = {
+  "ds-raw-transactions": {
+    tierLabel: "ORIGINAL SALES LOG",
+    name: "Original Retail Sales History",
+    description: "Complete 2-year retail purchase log containing customer orders, product items, prices, and countries.",
+    location: "Archived Sales File",
+    formatLabel: "Store Transaction File",
+  },
+  "ds-customer-profiles": {
+    tierLabel: "ORGANIZED LEDGERS",
+    name: "Customer Profiles & Loyalty Scores",
+    description: "Cleaned list of store buyers with country, first order date, loyalty group, drop-off risk, and 12-month expected spend.",
+    location: "Live Customer Profiles Ledger",
+    formatLabel: "Buyer Directory",
+  },
+  "ds-orders-facts": {
+    tierLabel: "ORGANIZED LEDGERS",
+    name: "Completed Customer Orders",
+    description: "Verified completed purchases with customer ID, order date, item quantity, and total amount paid.",
+    location: "Live Orders Ledger",
+    formatLabel: "Order Records",
+  },
+  "ds-cancellations-friction": {
+    tierLabel: "ORGANIZED LEDGERS",
+    name: "Returns & Cancelled Orders",
+    description: "Recorded customer returns, refunds, and cancellations tracked alongside loyalty scores.",
+    location: "Live Returns Ledger",
+    formatLabel: "Return Records",
+  },
+  "ds-products-catalog": {
+    tierLabel: "ORGANIZED LEDGERS",
+    name: "Product Catalog & Return Summary",
+    description: "Full store product list showing average prices, total units sold, revenue, and return rates.",
+    location: "Store Product Catalog",
+    formatLabel: "Product List",
+  },
+  "ds-campaign-playbooks": {
+    tierLabel: "OFFERS & INSIGHTS",
+    name: "Promotion & Voucher Programs",
+    description: "Active customer offer rules covering Win-Back Discounts, Loyalty Rewards, Welcome Offers, and Seasonal Sales.",
+    location: "Live Promotion Programs Ledger",
+    formatLabel: "Offer Programs",
+  },
+  "ds-interactions-log": {
+    tierLabel: "OFFERS & INSIGHTS",
+    name: "Sent Offers & Voucher Activity",
+    description: "Live record of every discount voucher and promotional offer sent to customers.",
+    location: "Live Customer Offer History",
+    formatLabel: "Sent Offer Log",
+  },
+  "ds-mllib-evaluations": {
+    tierLabel: "OFFERS & INSIGHTS",
+    name: "Customer Retention & Spend Forecasts",
+    description: "Scored customer loyalty forecasts and 12-month spend projections updated from real store purchases.",
+    location: "Forecast Summary File",
+    formatLabel: "Customer Forecasts",
+  },
+};
+
+const FIELD_LABELS = {
+  cid: "Customer ID",
+  country: "Country",
+  first_order_date: "First Order Date",
+  churn_prob: "Drop-Off Risk",
+  clv_pred: "Expected 12M Spend",
+  segment: "Customer Group",
+  ts14: "Order Date/Time",
+  invoice: "Order Number",
+  amount: "Amount (₹)",
+  items: "Item Count",
+  id: "Program Code",
+  name: "Program Name",
+  channel: "Delivery Channel",
+  rule: "Eligibility Rule",
+  type: "Offer Action",
+  campaign: "Program Code",
+  notes: "Offer Notes",
+  status: "Status",
+  vendorId: "Supplier ID",
+  vendorName: "Supplier Name",
+  actionType: "Request Type",
+  stockCode: "Product Code",
+  quantity: "Units",
+  estimatedValue: "Estimated Cost",
+  createdAt: "Created Date",
+  ticketId: "Case ID",
+  owner: "Assigned Rep",
+  resolution: "Resolution Note",
+};
+
+const SECTION_LABELS = {
+  profile: "Customer Info",
+  ml: "Forecast Score",
+  info: "Order Details",
+  detail: "Program Info",
+  activity: "Offer Log",
+  po: "Supplier Order",
+  ticket: "Support Case",
+};
+
 export default function WarehousePage() {
   const [lineage, setLineage] = useState(null);
   const [pipelineStatus, setPipelineStatus] = useState(null);
@@ -90,11 +200,11 @@ export default function WarehousePage() {
 
   const handleSyncLakehouse = async () => {
     setSyncing(true);
-    setNotice("Reloading HDFS artifacts & rescanning HBase RegionServer tables...");
+    setNotice("Refreshing store records and checking latest order & supplier logs...");
     await api.triggerPipeline("sync");
     await loadAll();
     setSyncing(false);
-    setNotice("Lakehouse metadata & HBase tables synchronized successfully!");
+    setNotice("Store records and lookup books refreshed!");
     setTimeout(() => setNotice(""), 4000);
   };
 
@@ -126,26 +236,26 @@ export default function WarehousePage() {
 
   return (
     <div className="module-content-layout">
-      {/* Executive Header */}
+      {/* Header */}
       <div className="panel-card-header" style={{ marginBottom: "22px" }}>
         <div>
-          <span className="eyebrow-badge">APEX LAKEHOUSE · LIVE DISTRIBUTED ARCHITECT</span>
+          <span className="eyebrow-badge">APEX COMMERCE · STORE LEDGER &amp; RECORD LOOKUP</span>
           <h1 className="hero-heading" style={{ fontSize: "28px", marginTop: "4px" }}>
-            Data Warehouse &amp; <em>Live HBase Explorer</em>
+            Store Records &amp; <em>Quick Lookup</em>
           </h1>
           <p className="hero-paragraph" style={{ marginBottom: 0 }}>
-            Inspect all 8 retail datasets across Bronze (HDFS), Silver (Spark Facts/Dims), and Gold (HBase + MLlib), and probe live RegionServer cells in real time.
+            Browse organized sales, customer, product, supplier, and offer records and look up any specific customer or order ID immediately.
           </p>
         </div>
 
         <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
           <span className="badge-tag success" style={{ padding: "6px 12px" }}>
             <CheckCircle2 size={13} />
-            <span>{lineage?.clusterStatus === "UP" ? "HBase Quorum Online" : "HBase Connected"}</span>
+            <span>{lineage?.clusterStatus === "UP" ? "Store Records Online" : "Store Records Connected"}</span>
           </span>
           <button className="action-btn-primary" onClick={handleSyncLakehouse} disabled={syncing}>
             <RefreshCw size={13} className={syncing ? "spin-icon" : ""} />
-            <span>{syncing ? "Rescanning..." : "Rescan Lakehouse"}</span>
+            <span>{syncing ? "Refreshing..." : "Refresh Records"}</span>
           </button>
         </div>
       </div>
@@ -157,57 +267,57 @@ export default function WarehousePage() {
         </div>
       )}
 
-      {/* Top Infrastructure Summary Cards */}
+      {/* Top Record Summary Cards */}
       <section className="metrics-summary-grid">
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-primary)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">HADOOP HDFS LAKE</span>
+            <span className="metric-box-title">SALES HISTORY ARCHIVE</span>
             <div className="metric-box-icon" style={{ background: "var(--primary-light)", color: "var(--primary)" }}>
               <HardDrive size={18} />
             </div>
           </div>
           <div className="metric-box-value">87.2 MB</div>
           <div className="metric-box-footer">
-            <span className="footer-code" style={{ color: "var(--success)" }}>{lineage?.hdfsUri || "hdfs://localhost:9000"}</span>
-            <span className="footer-desc">NameNode + DataNode staging /crm/data</span>
+            <span className="footer-code" style={{ color: "var(--success)" }}>Complete Sales History</span>
+            <span className="footer-desc">2 years of retail orders &amp; returns</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-success)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">LIVE HBASE TABLES</span>
+            <span className="metric-box-title">ACTIVE RECORD BOOKS</span>
             <div className="metric-box-icon" style={{ background: "var(--success-light)", color: "var(--success)" }}>
               <Database size={18} />
             </div>
           </div>
           <div className="metric-box-value">{hbaseTables.length} Active</div>
           <div className="metric-box-footer">
-            <span className="footer-code" style={{ color: "var(--success)" }}>ZooKeeper {lineage?.zookeeperQuorum || "localhost:2181"}</span>
-            <span className="footer-desc">{hbaseTables.join(", ")}</span>
+            <span className="footer-code" style={{ color: "var(--success)" }}>All Ledgers Synced</span>
+            <span className="footer-desc">Customers, Orders, Offers, Vendors &amp; Support</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-purple)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">MULTI-TIER COVERAGE</span>
+            <span className="metric-box-title">ORGANIZED COLLECTIONS</span>
             <div className="metric-box-icon" style={{ background: "var(--purple-light)", color: "var(--purple)" }}>
               <Layers size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{lineage?.totalDatasets ?? 0} Datasets</div>
+          <div className="metric-box-value">{lineage?.totalDatasets ?? 0} Record Sets</div>
           <div className="metric-box-footer">
-            <span className="footer-code">{(lineage?.totalRecordsAcrossTiers ?? 0).toLocaleString()} indexed items</span>
-            <span className="footer-desc">Bronze · Silver · Gold lifecycle</span>
+            <span className="footer-code">{(lineage?.totalRecordsAcrossTiers ?? 0).toLocaleString()} saved records</span>
+            <span className="footer-desc">Sales · Buyers · Offers &amp; Support</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-amber)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">POINT LOOKUP LATENCY</span>
+            <span className="metric-box-title">LOOKUP RESPONSE TIME</span>
             <div className="metric-box-icon" style={{ background: "var(--warning-light)", color: "var(--warning)" }}>
               <Cpu size={18} />
             </div>
@@ -216,18 +326,18 @@ export default function WarehousePage() {
             {probeResult?.latencyMs !== undefined ? `${probeResult.latencyMs} ms` : "< 2 ms"}
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code" style={{ color: "var(--success)" }}>Native Java HBase Get</span>
-            <span className="footer-desc">Live measured RegionServer turnaround</span>
+            <span className="footer-code" style={{ color: "var(--success)" }}>Direct Record Lookup</span>
+            <span className="footer-desc">Live lookup speed</span>
           </div>
         </div>
       </section>
 
-      {/* UNIQUE FEATURE 1: Interactive Lakehouse Architecture Navigator */}
+      {/* Browse by Stage */}
       <div className="panel-card">
         <div className="panel-card-header">
           <div>
-            <h3>Interactive Lakehouse Topology (Click Tier to Filter)</h3>
-            <p>Select any medallion storage stage below to isolate its schemas, storage paths, and live datasets</p>
+            <h3>Browse Records by Stage (Click to Filter)</h3>
+            <p>Select any stage below to view original purchase history, organized business ledgers, or loyalty offers</p>
           </div>
           <button
             className="pagination-btn"
@@ -242,27 +352,27 @@ export default function WarehousePage() {
           {[
             {
               tierKey: "Bronze",
-              badge: "STAGE 01 · BRONZE",
+              badge: "STAGE 01 · ORIGINAL SALES",
               badgeClass: "info",
-              title: "HDFS Raw Landing",
-              sub: "84.2 MB immutable raw sales CSV (988,278 lines) stored distributedly in HDFS.",
-              meta: "/crm/data/raw/online_retail.csv",
+              title: "Original Sales History",
+              sub: "Complete 2-year customer purchase log from all global retail stores and invoices.",
+              meta: "Full Historical Transaction Log",
             },
             {
               tierKey: "Silver",
-              badge: "STAGE 02 · SILVER",
+              badge: "STAGE 02 · CLEANED LEDGERS",
               badgeClass: "success",
-              title: "Dimensions & Facts",
-              sub: "Spark ETL outputs clean customers (5.7K), orders (34.2K), returns (7.5K) & SKUs (4.7K).",
-              meta: "Deterministic Composite RowKeys",
+              title: "Customers, Orders & Catalog",
+              sub: "Organized directories for verified customers, completed orders, returns & product catalog.",
+              meta: "Structured Business Directories",
             },
             {
               tierKey: "Gold",
-              badge: "STAGE 03 · GOLD",
+              badge: "STAGE 03 · OFFERS & INSIGHTS",
               badgeClass: "warning",
-              title: "ML & Real-Time HBase",
-              sub: "Scored customer intelligence, campaign playbooks & live operator commits.",
-              meta: "AUC 0.7784 · crm_interaction",
+              title: "Loyalty Scores & Sent Offers",
+              sub: "Customer retention forecasts, active discount programs & live sent voucher activity.",
+              meta: "Ready for Customer Outreach",
             },
           ].map((stage) => {
             const active = selectedTier === stage.tierKey;
@@ -294,24 +404,29 @@ export default function WarehousePage() {
         </div>
       </div>
 
-      {/* UNIQUE FEATURE 2: Dataset Blueprint Cards with Working Live Modal Inspector */}
+      {/* Store Record Collections */}
       <div className="panel-card">
         <div className="panel-card-header">
           <div>
             <h3>
-              Warehouse Datasets &amp; Live Data Inspector{" "}
-              {selectedTier !== "ALL" && `(${selectedTier} Tier)`}
+              Store Record Collections{" "}
+              {selectedTier !== "ALL" && `(${selectedTier === "Bronze" ? "Original Sales" : selectedTier === "Silver" ? "Cleaned Ledgers" : "Offers & Insights"})`}
             </h3>
-            <p>Click &quot;Inspect Live Data&quot; on any dataset to view tokenized schemas and stream real sample rows from HBase / HDFS</p>
+            <p>Click &quot;View Sample Records&quot; on any collection below to preview live customer, order, or product entries</p>
           </div>
           <div className="view-mode-toggle">
-            {["ALL", "Bronze", "Silver", "Gold"].map((t) => (
+            {[
+              { key: "ALL", label: `All (${datasets.length})` },
+              { key: "Bronze", label: "Original Sales" },
+              { key: "Silver", label: "Cleaned Ledgers" },
+              { key: "Gold", label: "Offers & Insights" },
+            ].map((t) => (
               <button
-                key={t}
-                className={`toggle-option ${selectedTier === t ? "selected" : ""}`}
-                onClick={() => setSelectedTier(t)}
+                key={t.key}
+                className={`toggle-option ${selectedTier === t.key ? "selected" : ""}`}
+                onClick={() => setSelectedTier(t.key)}
               >
-                {t === "ALL" ? `All (${datasets.length})` : t}
+                {t.label}
               </button>
             ))}
           </div>
@@ -321,7 +436,9 @@ export default function WarehousePage() {
           <TableSkeleton rows={6} columns={5} />
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "16px" }}>
-            {filteredDatasets.map((d) => (
+            {filteredDatasets.map((d) => {
+              const info = DATASET_DISPLAY[d.id] || {};
+              return (
               <div
                 key={d.id}
                 style={{
@@ -336,47 +453,50 @@ export default function WarehousePage() {
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span className={`badge-tag ${getTierBadgeClass(d.tier)}`}>
-                    {d.tier.toUpperCase()}
+                    {info.tierLabel || d.tier.toUpperCase()}
                   </span>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--text-muted)", fontWeight: 700 }}>
-                    {d.size} · {d.recordCount?.toLocaleString()} rows
+                    {d.size} · {d.recordCount?.toLocaleString()} records
                   </span>
                 </div>
 
                 <div>
                   <h4 style={{ fontSize: "15px", fontWeight: "800", color: "var(--text-main)", margin: "2px 0 4px" }}>
-                    {d.name}
+                    {info.name || d.name}
                   </h4>
                   <p style={{ fontSize: "12px", color: "var(--text-sub)", lineHeight: 1.45 }}>
-                    {d.description}
+                    {info.description || d.description}
                   </p>
                 </div>
 
                 <div style={{ padding: "8px 10px", backgroundColor: "var(--card-bg)", borderRadius: "var(--radius-xs)", border: "1px solid var(--border-color)", fontSize: "11px" }}>
                   <span style={{ color: "var(--text-muted)", display: "block", marginBottom: "3px", fontWeight: 700 }}>
-                    PHYSICAL TARGET:
+                    RECORD SOURCE:
                   </span>
-                  <span style={{ fontFamily: "var(--font-mono)", color: "var(--primary)", wordBreak: "break-all" }}>
-                    {d.storage}
+                  <span style={{ color: "var(--primary)", fontWeight: 600 }}>
+                    {info.location || d.storage}
                   </span>
                 </div>
 
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
-                  {parseSchemaTokens(d.schema).slice(0, 5).map((tok) => (
-                    <span key={tok} className="segment-chip" style={{ fontSize: "10px", fontFamily: "var(--font-mono)" }}>
-                      {tok}
-                    </span>
-                  ))}
+                  {parseSchemaTokens(d.schema).slice(0, 5).map((tok) => {
+                    const cleanKey = tok.split("[")[0].split(":").pop().trim();
+                    return (
+                      <span key={tok} className="segment-chip" style={{ fontSize: "10px" }}>
+                        {FIELD_LABELS[cleanKey] || cleanKey}
+                      </span>
+                    );
+                  })}
                   {parseSchemaTokens(d.schema).length > 5 && (
                     <span className="segment-chip" style={{ fontSize: "10px" }}>
-                      +{parseSchemaTokens(d.schema).length - 5} cols
+                      +{parseSchemaTokens(d.schema).length - 5} more
                     </span>
                   )}
                 </div>
 
                 <div style={{ marginTop: "auto", paddingTop: "8px", borderTop: "1px dashed var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                    {d.format.split(":")[0]}
+                    {info.formatLabel || "Verified Record Book"}
                   </span>
                   <button
                     className="action-btn-primary"
@@ -384,24 +504,25 @@ export default function WarehousePage() {
                     onClick={() => handleInspectDataset(d.id)}
                   >
                     <Eye size={13} />
-                    <span>Inspect Live Data</span>
+                    <span>View Sample Records</span>
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* UNIQUE FEATURE 3: Live Apache HBase Native RowKey & Cell Probe Terminal */}
+      {/* Instant Customer, Order & Offer Lookup */}
       <div className="panel-card">
         <div className="panel-card-header">
           <div>
-            <h3>Live HBase Native Cell Probe &amp; Latency Console</h3>
-            <p>Execute real HBase <code>Table.get()</code> or prefix scans directly against the live ZooKeeper + RegionServer cluster</p>
+            <h3>Instant Record Lookup</h3>
+            <p>Look up a specific customer ID, order reference, or offer code directly in our live store ledgers</p>
           </div>
           <span className="badge-tag info">
-            <Terminal size={12} /> Native Java HBase Client
+            <Terminal size={12} /> Direct Record Search
           </span>
         </div>
 
@@ -415,13 +536,12 @@ export default function WarehousePage() {
               backgroundColor: "var(--card-bg-subtle)",
               border: "1px solid var(--border-color)",
               fontSize: "12.5px",
-              fontFamily: "var(--font-mono)",
               fontWeight: 600,
               color: "var(--text-main)",
             }}
           >
             {hbaseTables.map((t) => (
-              <option key={t} value={t}>{t}</option>
+              <option key={t} value={t}>{BOOK_LABELS[t] || t}</option>
             ))}
           </select>
 
@@ -429,7 +549,7 @@ export default function WarehousePage() {
             <KeyRound size={14} className="search-icon" />
             <input
               type="text"
-              placeholder="Enter RowKey or prefix (e.g. C014095, M002)..."
+              placeholder="Enter Customer ID or Offer Code (e.g. C014095, M002)..."
               value={probeKey}
               onChange={(e) => setProbeKey(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && runProbe()}
@@ -439,16 +559,16 @@ export default function WarehousePage() {
 
           <button className="action-btn-primary" onClick={() => runProbe()} disabled={probing}>
             <Play size={13} />
-            <span>{probing ? "Querying..." : "Execute HBase Probe"}</span>
+            <span>{probing ? "Searching..." : "Look Up Record"}</span>
           </button>
 
           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
-            <span style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 700 }}>Try:</span>
+            <span style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 700 }}>Examples:</span>
             {[
-              { t: "crm_customer", k: "C014095" },
-              { t: "crm_orders", k: "C014095" },
-              { t: "crm_interaction", k: "C014095" },
-              { t: "crm_campaign", k: "M002" },
+              { t: "crm_customer", k: "C014095", label: "Customer C014095" },
+              { t: "crm_orders", k: "C014095", label: "Orders for C014095" },
+              { t: "crm_interaction", k: "C014095", label: "Offers for C014095" },
+              { t: "crm_campaign", k: "M002", label: "Program M002" },
             ].map((q) => (
               <button
                 key={`${q.t}-${q.k}`}
@@ -459,13 +579,13 @@ export default function WarehousePage() {
                   runProbe(q.t, q.k);
                 }}
               >
-                {q.t}:{q.k}
+                {q.label}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Probe Output Console */}
+        {/* Lookup Results */}
         {probeResult && (
           <div style={{ borderRadius: "var(--radius-sm)", border: "1px solid var(--border-color)", overflow: "hidden" }}>
             <div
@@ -483,15 +603,14 @@ export default function WarehousePage() {
               }}
             >
               <span>
-                hbase&gt; get &apos;{probeResult.table}&apos;, &apos;{probeResult.queryKey}&apos;{" "}
-                <span style={{ color: "#38bdf8" }}>[{probeResult.lookupMode || "Lookup"}]</span>
+                Record Lookup: {BOOK_LABELS[probeResult.table] || probeResult.table} · Search: &apos;{probeResult.queryKey}&apos;
               </span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "12px" }}>
                 <span style={{ color: "#10b981", fontWeight: 700 }}>
                   <Clock size={11} style={{ display: "inline", marginRight: "4px" }} />
                   {probeResult.latencyMs ?? "-"} ms
                 </span>
-                <span>{probeResult.matchedRowCount || 0} row(s) · {probeResult.cells?.length || 0} cells</span>
+                <span>{probeResult.matchedRowCount || 0} record(s) · {probeResult.cells?.length || 0} details</span>
               </span>
             </div>
 
@@ -500,21 +619,23 @@ export default function WarehousePage() {
                 <table className="enterprise-data-table">
                   <thead>
                     <tr>
-                      <th>Row Key</th>
-                      <th>Column Family</th>
-                      <th>Qualifier</th>
-                      <th>Cell Value</th>
-                      <th>Cell Timestamp (Epoch)</th>
+                      <th>Record ID</th>
+                      <th>Category</th>
+                      <th>Detail Field</th>
+                      <th>Saved Value</th>
+                      <th>Updated Time</th>
                     </tr>
                   </thead>
                   <tbody>
                     {probeResult.cells.slice(0, 30).map((cell, i) => (
                       <tr key={`${cell.rowKey}-${cell.family}-${cell.qualifier}-${i}`}>
                         <td><span className="code-identifier">{cell.rowKey}</span></td>
-                        <td><span className="badge-tag info">{cell.family}</span></td>
-                        <td style={{ fontFamily: "var(--font-mono)", fontWeight: 700 }}>{cell.qualifier}</td>
+                        <td><span className="badge-tag info">{SECTION_LABELS[cell.family] || cell.family}</span></td>
+                        <td style={{ fontWeight: 700 }}>{FIELD_LABELS[cell.qualifier] || cell.qualifier}</td>
                         <td style={{ fontFamily: "var(--font-mono)", color: "var(--success)", fontWeight: 600 }}>{cell.value}</td>
-                        <td style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--text-muted)" }}>{cell.timestamp}</td>
+                        <td style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--text-muted)" }}>
+                          {cell.timestamp ? new Date(Number(cell.timestamp)).toLocaleDateString() : "—"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -522,14 +643,14 @@ export default function WarehousePage() {
               </div>
             ) : (
               <div style={{ padding: "24px", textAlign: "center", fontSize: "12.5px", color: "var(--text-muted)" }}>
-                {probeResult.error || `No matching cells found in "${probeResult.table}" for prefix "${probeResult.queryKey}". Try a different key prefix above.`}
+                {probeResult.error || `No matching details found in "${BOOK_LABELS[probeResult.table] || probeResult.table}" for "${probeResult.queryKey}". Try another customer or program code above.`}
               </div>
             )}
           </div>
         )}
       </div>
 
-      {/* Live Dataset Sample & Schema Inspector Modal */}
+      {/* Sample Record Preview Modal */}
       {inspectedId && (
         <div className="dossier-overlay" onClick={() => setInspectedId(null)}>
           <div
@@ -540,13 +661,13 @@ export default function WarehousePage() {
             <div className="dossier-header">
               <div>
                 <span className="eyebrow-badge">
-                  LIVE WAREHOUSE DATASET INSPECTOR · {inspectData?.metadata?.tier?.toUpperCase() || "INSPECT"}
+                  LIVE RECORD PREVIEW · {DATASET_DISPLAY[inspectedId]?.tierLabel || "RECORDS"}
                 </span>
                 <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px" }}>
-                  {inspectData?.metadata?.name || inspectedId}
+                  {DATASET_DISPLAY[inspectedId]?.name || inspectData?.metadata?.name || inspectedId}
                 </h2>
                 <p>
-                  Engine: <b>{inspectData?.sourceEngine || "Querying..."}</b> · Read Latency:{" "}
+                  Source: <b>{inspectData?.hbaseScannedLive ? "Live Store Book" : "Verified Store Archive"}</b> · Lookup Speed:{" "}
                   <b style={{ color: "var(--success)" }}>{inspectData?.queryLatencyMs ?? "-"} ms</b>
                 </p>
               </div>
@@ -559,48 +680,51 @@ export default function WarehousePage() {
               <>
                 <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
                   <div className="dossier-stat">
-                    <span className="stat-sublabel">Total Stored Records</span>
+                    <span className="stat-sublabel">Total Saved Records</span>
                     <span className="stat-highlight" style={{ fontSize: "16px" }}>
                       {inspectData.metadata?.recordCount?.toLocaleString()}
                     </span>
                   </div>
                   <div className="dossier-stat">
-                    <span className="stat-sublabel">Disk Footprint</span>
+                    <span className="stat-sublabel">Storage Size</span>
                     <span className="stat-highlight" style={{ fontSize: "16px" }}>
                       {inspectData.metadata?.size}
                     </span>
                   </div>
                   <div className="dossier-stat">
-                    <span className="stat-sublabel">Live Scan Mode</span>
+                    <span className="stat-sublabel">Record Status</span>
                     <span className="stat-highlight" style={{ fontSize: "14px", color: "var(--success)" }}>
-                      {inspectData.hbaseScannedLive ? "LIVE HBASE REGION" : "STAGED HDFS / CSV"}
+                      {inspectData.hbaseScannedLive ? "LIVE STORE LEDGER" : "VERIFIED ARCHIVE"}
                     </span>
                   </div>
                 </div>
 
-                {/* Schema Token Fields */}
+                {/* Included Information Fields */}
                 <div style={{ marginBottom: "16px" }}>
                   <span style={{ fontSize: "11px", fontWeight: "700", color: "var(--text-muted)", textTransform: "uppercase", display: "block", marginBottom: "6px" }}>
-                    Columns &amp; HBase Families
+                    Details Included
                   </span>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                    {parseSchemaTokens(inspectData.metadata?.schema).map((tok) => (
-                      <span key={tok} className="code-identifier" style={{ fontSize: "11px" }}>
-                        {tok}
-                      </span>
-                    ))}
+                    {parseSchemaTokens(inspectData.metadata?.schema).map((tok) => {
+                      const cleanKey = tok.split("[")[0].split(":").pop().trim();
+                      return (
+                        <span key={tok} className="code-identifier" style={{ fontSize: "11px" }}>
+                          {FIELD_LABELS[cleanKey] || cleanKey}
+                        </span>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* Live Sample Rows Table */}
+                {/* Sample Records Table */}
                 <div style={{ marginBottom: "14px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                     <span style={{ fontSize: "12px", fontWeight: "700", color: "var(--text-main)", display: "inline-flex", alignItems: "center", gap: "6px" }}>
                       <Table2 size={14} color="var(--primary)" />
-                      Live Sample Records ({inspectData.sampleRows?.length || 0} rows fetched)
+                      Sample Entries ({inspectData.sampleRows?.length || 0} shown)
                     </span>
                     <span className="badge-tag info">
-                      <FileSpreadsheet size={11} /> Real Production Data
+                      <FileSpreadsheet size={11} /> Verified Store Records
                     </span>
                   </div>
 
@@ -608,9 +732,14 @@ export default function WarehousePage() {
                     <table className="enterprise-data-table">
                       <thead>
                         <tr>
-                          {(inspectData.headers || []).map((h) => (
-                            <th key={h}>{h}</th>
-                          ))}
+                          {(inspectData.headers || []).map((h) => {
+                            const cleanKey = h.split("(")[0].split(":").pop().trim();
+                            return (
+                              <th key={h}>
+                                {cleanKey === "rowKey" ? "Record ID" : FIELD_LABELS[cleanKey] || cleanKey}
+                              </th>
+                            );
+                          })}
                         </tr>
                       </thead>
                       <tbody>
@@ -644,21 +773,21 @@ export default function WarehousePage() {
                       }}
                     >
                       <Terminal size={13} />
-                      <span>Probe &apos;{inspectData.hbaseTable}&apos; in HBase Console</span>
+                      <span>Search &apos;{BOOK_LABELS[inspectData.hbaseTable] || inspectData.hbaseTable}&apos; in Instant Lookup</span>
                     </button>
                   ) : (
                     <span style={{ fontSize: "11.5px", color: "var(--text-muted)" }}>
-                      Path: {inspectData.metadata?.storage}
+                      Source: {DATASET_DISPLAY[inspectedId]?.location || "Verified Store Records"}
                     </span>
                   )}
                   <button className="primary-button" onClick={() => setInspectedId(null)}>
-                    Close Inspector
+                    Close Preview
                   </button>
                 </div>
               </>
             ) : (
               <div style={{ padding: "30px", textAlign: "center", color: "var(--danger)" }}>
-                Failed to retrieve live dataset preview from server.
+                Unable to load sample records right now.
               </div>
             )}
           </div>

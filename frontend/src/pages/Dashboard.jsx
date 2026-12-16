@@ -68,7 +68,7 @@ const CustomChartTooltip = ({ active, payload, label }) => {
           {currFmt.format(payload[0].value)}
         </div>
         <div style={{ fontSize: "10.5px", color: "var(--text-sub)", marginTop: "2px" }}>
-          Invoiced Revenue Settlement
+          Completed Order Sales
         </div>
       </div>
     );
@@ -176,19 +176,19 @@ export default function Dashboard() {
 
   const handleTriggerCampaign = async (accId, camp, campId) => {
     const campaignId = campId || (camp?.includes("M004") ? "M004" : "M002");
-    setActionNotice(`Dispatching retention playbook to account ${accId}...`);
+    setActionNotice(`Sending offer to customer ${accId}...`);
     try {
       const res = await api.dispatchCampaign({
         cid: accId,
         campaignId,
         channel: "EMAIL",
-        notes: `Autonomous CRM dispatch: ${camp}`,
+        notes: `Automated customer offer: ${camp}`,
       });
       setActionNotice(
-        `Dispatched "${camp}" to account ${accId}! Committed to HBase (Row: ${res.rowKey})`
+        `Sent "${camp}" to customer ${accId}! Saved to customer record (Ref: ${res.rowKey})`
       );
     } catch {
-      setActionNotice(`Dispatched retention playbook "${camp}" to account ${accId}!`);
+      setActionNotice(`Failed to send offer "${camp}" to customer ${accId}.`);
     }
     setTimeout(() => setActionNotice(""), 5000);
   };
@@ -198,19 +198,19 @@ export default function Dashboard() {
       "data:text/csv;charset=utf-8," +
       [
         "Metric,Value",
-        `Active Accounts,${customers}`,
-        `Invoiced Orders,${orders}`,
-        `Total GMV,${revenue}`,
-        `High Risk Accounts,${highRisk}`,
-        `Model Retention AUC,${mlMetrics.auc}`,
-        `Projected CLV R2,${mlMetrics.r2}`,
+        `Active Customers,${customers}`,
+        `Completed Orders,${orders}`,
+        `Total Sales,${revenue}`,
+        `Customers Needing Follow-Up,${highRisk}`,
+        `Retention Forecast Reliability,${mlMetrics.auc}`,
+        `Spend Forecast Accuracy,${mlMetrics.r2}`,
       ].join("\n");
     const link = document.createElement("a");
     link.setAttribute("href", encodeURI(csvContent));
     link.setAttribute("download", "portfolio_executive_summary.csv");
     document.body.appendChild(link);
     link.click();
-    setActionNotice("Downloaded portfolio executive summary CSV!");
+    setActionNotice("Downloaded business summary spreadsheet!");
     setTimeout(() => setActionNotice(""), 3500);
   };
 
@@ -220,30 +220,30 @@ export default function Dashboard() {
       <section className="executive-command-header">
         <div className="command-header-left">
           <div className="command-eyebrow">
-            <span className="command-eyebrow-badge">APEX GLOBAL RETAIL · ENTERPRISE LAKEHOUSE</span>
-            <span className="command-meta-sub">• HBASE 2.5 NOSQL & SPARK MLLIB 3.5</span>
+            <span className="command-eyebrow-badge">APEX COMMERCE · CUSTOMER &amp; SALES OVERVIEW</span>
+            <span className="command-meta-sub">• LIVE ORDERS, VENDORS &amp; RETENTION</span>
           </div>
 
           <h1 className="command-title">
-            Apex Commerce 360 & <em>Predictive Lifetime Intelligence</em>
+            Apex Commerce 360 &amp; <em>Customer Growth Overview</em>
           </h1>
 
           <div className="command-subtitle">
             <span className="command-subtitle-tag">
               <Database size={13} color="var(--primary)" />
-              <b>{numFmt.format(customers)}</b> Dataset Accounts
+              <b>{numFmt.format(customers)}</b> Active Customers
             </span>
             <span className="command-subtitle-tag">
               <Zap size={13} color="var(--success)" />
-              <b>&lt; 1ms</b> Real-Time Scoring
+              <b>Instant</b> Score Updates
             </span>
             <span className="command-subtitle-tag">
               <Activity size={13} color="var(--accent)" />
-              <b>{numFmt.format(orders)}</b> Settled Orders
+              <b>{numFmt.format(orders)}</b> Completed Orders
             </span>
             <span className="command-subtitle-tag">
               <ShieldCheck size={13} color="var(--warning)" />
-              <b>99.98%</b> Enterprise SLA
+              <b>Live</b> Order &amp; Vendor Sync
             </span>
           </div>
         </div>
@@ -254,18 +254,18 @@ export default function Dashboard() {
             onClick={() => navigate("/customers?filter=high_risk")}
           >
             <Flame size={14} />
-            <span>Target High Risk ({numFmt.format(highRisk)})</span>
+            <span>Follow Up At-Risk ({numFmt.format(highRisk)})</span>
           </button>
           <button
             className="secondary-button"
             onClick={() => navigate("/segmentation")}
           >
             <Sliders size={14} />
-            <span>What-If Studio</span>
+            <span>What-If Planner</span>
           </button>
           <button className="secondary-button" onClick={handleExportSummary}>
             <Download size={14} />
-            <span>Export CSV</span>
+            <span>Download Summary</span>
           </button>
         </div>
       </section>
@@ -284,7 +284,7 @@ export default function Dashboard() {
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-primary)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">CUSTOMER PORTFOLIO</span>
+            <span className="metric-box-title">ACTIVE CUSTOMERS</span>
             <div className="metric-box-icon" style={{ background: "var(--primary-light)", color: "var(--primary)" }}>
               <Users size={18} />
             </div>
@@ -294,17 +294,17 @@ export default function Dashboard() {
           </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--success)" }}>
-              <ArrowUpRight size={13} /> +8.4% YoY Account Growth
+              <ArrowUpRight size={13} /> Verified Store Buyers
             </span>
-            <span className="footer-desc">UK & Global retail customer base in HBase</span>
+            <span className="footer-desc">UK &amp; International customer profiles</span>
           </div>
         </div>
 
-        {/* Card 2: Orders & Total GMV */}
+        {/* Card 2: Orders & Total Sales */}
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-success)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">INVOICED GROSS REVENUE</span>
+            <span className="metric-box-title">TOTAL COMPLETED SALES</span>
             <div className="metric-box-icon" style={{ background: "var(--success-light)", color: "var(--success)" }}>
               <ShoppingBag size={18} />
             </div>
@@ -314,17 +314,17 @@ export default function Dashboard() {
           </div>
           <div className="metric-box-footer">
             <span className="footer-code">
-              <b>{numFmt.format(orders)}</b> Settled Invoices
+              <b>{numFmt.format(orders)}</b> Completed Orders
             </span>
-            <span className="footer-desc">₹{Math.round(avgOrderVal)} average order value across dataset</span>
+            <span className="footer-desc">₹{Math.round(avgOrderVal)} average spend per order</span>
           </div>
         </div>
 
-        {/* Card 3: Churn Risk Accounts */}
+        {/* Card 3: Customers Needing Follow-Up */}
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-danger)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">CRITICAL CHURN TARGETS</span>
+            <span className="metric-box-title">AT-RISK CUSTOMERS</span>
             <div className="metric-box-icon" style={{ background: "var(--danger-light)", color: "var(--danger)" }}>
               <Flame size={18} />
             </div>
@@ -334,55 +334,55 @@ export default function Dashboard() {
           </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--danger)" }}>
-              <AlertTriangle size={13} /> {customers > 0 ? ((highRisk / customers) * 100).toFixed(1) : "0.0"}% At-Risk Accounts (p &ge; 0.60)
+              <AlertTriangle size={13} /> {customers > 0 ? ((highRisk / customers) * 100).toFixed(1) : "0.0"}% May Stop Shopping (60%+ Risk)
             </span>
-            <span className="footer-desc">Queued for automated retention vouchers</span>
+            <span className="footer-desc">Ready for win-back discount offers</span>
           </div>
         </div>
 
-        {/* Card 4: Spark MLlib Model Power */}
+        {/* Card 4: Forecast Reliability */}
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-purple)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">SPARK MLLIB ACCURACY</span>
+            <span className="metric-box-title">FORECAST RELIABILITY</span>
             <div className="metric-box-icon" style={{ background: "var(--purple-light)", color: "var(--purple)" }}>
               <Zap size={18} />
             </div>
           </div>
           <div className="metric-box-value" style={{ color: "var(--purple)" }}>
-            <AnimatedNumber value={mlMetrics.auc || 0} formatter={(v) => v.toFixed(3)} />{" "}
-            <span style={{ fontSize: "16px", fontWeight: "600", color: "var(--text-muted)" }}>ROC-AUC</span>
+            <AnimatedNumber value={(mlMetrics.auc || 0) * 100} formatter={(v) => `${v.toFixed(1)}%`} />{" "}
+            <span style={{ fontSize: "15px", fontWeight: "600", color: "var(--text-muted)" }}>Score Match</span>
           </div>
           <div className="metric-box-footer">
             <span className="footer-code">
-              CLV Spend Model R²: <b>{mlMetrics.r2}</b>
+              Spend Trend Match: <b>{mlMetrics.r2 ? `${(mlMetrics.r2 * 100).toFixed(1)}%` : "-"}</b>
             </span>
-            <span className="footer-desc">Holdout 180-day split · Zero synthetic bias</span>
+            <span className="footer-desc">Verified against 6 months of real sales</span>
           </div>
         </div>
       </section>
 
       {/* Visual Analytics 2-Column Suite */}
       <div className="dashboard-grid-two-col">
-        {/* Left Chart: Invoiced GMV Expansion */}
+        {/* Left Chart: Sales Velocity */}
         <div className="panel-card">
           <div className="panel-card-header">
             <div>
-              <h3>Invoiced Revenue Trajectory</h3>
-              <p>Monthly sales velocity & cumulative turnover from real retail transactions</p>
+              <h3>Monthly Sales Over Time</h3>
+              <p>Monthly and cumulative store revenue from completed orders</p>
             </div>
             <div className="view-mode-toggle">
               <button
                 className={`toggle-option ${revenueMode === "monthly" ? "selected" : ""}`}
                 onClick={() => setRevenueMode("monthly")}
               >
-                Monthly Volume
+                Monthly Sales
               </button>
               <button
                 className={`toggle-option ${revenueMode === "cumulative" ? "selected" : ""}`}
                 onClick={() => setRevenueMode("cumulative")}
               >
-                Cumulative GMV
+                Cumulative Sales
               </button>
             </div>
           </div>
@@ -419,14 +419,14 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Right Chart: Customer Segmentation Matrix */}
+        {/* Right Chart: Customer Groups */}
         <div className="panel-card">
           <div className="panel-card-header">
             <div>
-              <h3>Behavioral Segmentation</h3>
-              <p>Cohorts clustered by RFM spend and order velocity</p>
+              <h3>Customer Buying Groups</h3>
+              <p>Customers grouped by how often they buy and how much they spend</p>
             </div>
-            <span className="panel-header-badge">4 Segments</span>
+            <span className="panel-header-badge">4 Groups</span>
           </div>
 
           <div style={{ width: "100%", height: 210, position: "relative" }}>
@@ -450,7 +450,7 @@ export default function Dashboard() {
                 </Pie>
                 <Tooltip
                   formatter={(val, name) => [
-                    `${numFmt.format(val)} accounts (${((val / customers) * 100).toFixed(1)}%)`,
+                    `${numFmt.format(val)} customers (${((val / customers) * 100).toFixed(1)}%)`,
                     name,
                   ]}
                 />
@@ -491,14 +491,14 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Portfolio Value Density by Tier */}
+      {/* Average Spend by Customer Group */}
       <section className="panel-card">
         <div className="panel-card-header">
           <div>
-            <h3>Portfolio Value Density by Customer Tier</h3>
-            <p>Average transaction spend and account distribution across behavioral clusters</p>
+            <h3>Spending Overview by Customer Group</h3>
+            <p>Average past order spend and customer count across loyalty tiers</p>
           </div>
-          <span className="panel-header-pill">{numFmt.format(customers)} Active Accounts</span>
+          <span className="panel-header-pill">{numFmt.format(customers)} Active Customers</span>
         </div>
 
         <div className="segment-tier-grid">
@@ -512,7 +512,7 @@ export default function Dashboard() {
                     color: SEGMENT_COLORS[seg.segment] || "var(--primary)",
                   }}
                 >
-                  {seg.segment} Tier
+                  {seg.segment}
                 </span>
                 <span className="tier-count">
                   {numFmt.format(seg.count)} ({customers > 0 ? ((seg.count / customers) * 100).toFixed(1) : "0.0"}%)
@@ -520,7 +520,7 @@ export default function Dashboard() {
               </div>
 
               <div className="tier-financial-row">
-                <span className="tier-label">Avg Projected Spend:</span>
+                <span className="tier-label">Avg Customer Spend:</span>
                 <span className="tier-value">
                   ₹{numFmt.format(seg.avgSpend || 0)}
                 </span>
@@ -540,22 +540,22 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* Interactive High-Risk Churn Table with Live HBase Dispatch */}
+      {/* Interactive High-Risk Customers Table */}
       <section className="panel-card">
         <div className="panel-card-header">
           <div>
-            <h3>Critical Retention Targets & Automated Playbooks</h3>
-            <p>Accounts with elevated churn probability queued for targeted recovery incentives</p>
+            <h3>Customers Needing Follow-Up &amp; Suggested Offers</h3>
+            <p>Customers who have gone quiet recently and can be won back with a targeted discount</p>
           </div>
 
           <div style={{ display: "flex", gap: "8px" }}>
             <button className="secondary-button" onClick={() => navigate("/customers")}>
               <Users size={14} />
-              <span>Full Directory ({numFmt.format(customers)})</span>
+              <span>All Customers ({numFmt.format(customers)})</span>
             </button>
             <button className="action-btn-primary" onClick={() => navigate("/campaigns")}>
               <Send size={14} />
-              <span>View Offers</span>
+              <span>Open Offer Planner</span>
             </button>
           </div>
         </div>
@@ -567,14 +567,14 @@ export default function Dashboard() {
           <table className="enterprise-data-table">
             <thead>
               <tr>
-                <th>Account ID</th>
+                <th>Customer ID</th>
                 <th>Country</th>
-                <th>Segment</th>
-                <th>Dormancy</th>
-                <th>Churn Risk</th>
-                <th>Projected CLV</th>
-                <th>Recommended Playbook</th>
-                <th>Inspect</th>
+                <th>Group</th>
+                <th>Last Order</th>
+                <th>Drop-Off Risk</th>
+                <th>Expected 12M Spend</th>
+                <th>Suggested Offer</th>
+                <th>Details</th>
               </tr>
             </thead>
             <tbody>
@@ -614,7 +614,7 @@ export default function Dashboard() {
                     <button
                       className="dispatch-action-tag"
                       onClick={() => handleTriggerCampaign(acc.id, acc.campaign, acc.campaignId)}
-                      title="Dispatch playbook offer directly to account and commit to HBase"
+                      title="Send offer directly to customer and save to history"
                     >
                       <Send size={11} />
                       <span>{acc.campaign}</span>
@@ -624,7 +624,7 @@ export default function Dashboard() {
                     <button
                       className="icon-action-btn"
                       onClick={() => setSelectedCustomer(acc)}
-                      title="Inspect Customer 360 Dossier"
+                      title="View Customer Summary"
                     >
                       <Eye size={14} />
                     </button>
@@ -637,53 +637,53 @@ export default function Dashboard() {
         )}
       </section>
 
-      {/* Customer 360 Dossier Modal */}
+      {/* Customer Summary Modal */}
       {selectedCustomer && (
         <div className="dossier-overlay" onClick={() => setSelectedCustomer(null)}>
           <div className="dossier-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="dossier-header">
               <div>
-                <span className="command-eyebrow-badge">CUSTOMER PROFILE 360</span>
+                <span className="command-eyebrow-badge">CUSTOMER PROFILE</span>
                 <h2>{selectedCustomer.id}</h2>
-                <p>Location: {selectedCustomer.country} · Cluster: {selectedCustomer.seg}</p>
+                <p>Country: {selectedCustomer.country} · Group: {selectedCustomer.seg}</p>
               </div>
               <button className="dossier-close-btn" onClick={() => setSelectedCustomer(null)}>✕</button>
             </div>
 
             <div className="dossier-grid">
               <div className="dossier-stat">
-                <span className="stat-sublabel">Risk Priority</span>
+                <span className="stat-sublabel">Drop-Off Risk</span>
                 <span className="stat-highlight" style={{ color: "var(--danger)" }}>
-                  {selectedCustomer.risk}% Churn
+                  {selectedCustomer.risk}% At Risk
                 </span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Forecast CLV</span>
+                <span className="stat-sublabel">Expected 12M Spend</span>
                 <span className="stat-highlight">₹{selectedCustomer.clv}</span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Dormancy</span>
+                <span className="stat-sublabel">Days Since Last Order</span>
                 <span className="stat-highlight">{selectedCustomer.recency} days</span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Orders Volume</span>
-                <span className="stat-highlight">{selectedCustomer.orders} Invoiced</span>
+                <span className="stat-sublabel">Completed Orders</span>
+                <span className="stat-highlight">{selectedCustomer.orders} Orders</span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Assigned Playbook</span>
+                <span className="stat-sublabel">Recommended Offer</span>
                 <span className="stat-highlight" style={{ fontSize: "14px", color: "var(--primary)" }}>
                   {selectedCustomer.campaignId || "M002"}
                 </span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">HBase Storage</span>
+                <span className="stat-sublabel">Record Status</span>
                 <span className="stat-highlight" style={{ fontSize: "13px", color: "var(--success)" }}>
-                  crm_customer
+                  Verified Profile
                 </span>
               </div>
             </div>
 
-            {/* HBase Activity Stream */}
+            {/* Customer Activity Stream */}
             {dossierDetails && (
               <div style={{ marginTop: "16px", borderTop: "1px solid var(--border-color)", paddingTop: "12px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "10px" }}>
@@ -704,10 +704,10 @@ export default function Dashboard() {
                       className={`toggle-option ${dossierTab === "interactions" ? "selected" : ""}`}
                       onClick={() => setDossierTab("interactions")}
                     >
-                      Dispatches ({dossierDetails.interactions?.length || 0})
+                      Sent Offers ({dossierDetails.interactions?.length || 0})
                     </button>
                   </div>
-                  <span className="panel-header-pill">HBase Real-Time</span>
+                  <span className="panel-header-pill">Live History</span>
                 </div>
                 <div style={{ maxHeight: "160px", overflowY: "auto", fontSize: "12px", border: "1px solid var(--border-color)", borderRadius: "8px", padding: "6px 10px" }}>
                   {dossierTab === "orders" && (
@@ -724,7 +724,7 @@ export default function Dashboard() {
                         </div>
                       ))
                     ) : (
-                      <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>No invoiced orders recorded in crm_orders.</p>
+                      <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>No completed orders found for this customer.</p>
                     )
                   )}
                   {dossierTab === "cancels" && (
@@ -741,7 +741,7 @@ export default function Dashboard() {
                         </div>
                       ))
                     ) : (
-                      <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>Zero cancellation events on this account.</p>
+                      <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>Zero cancelled or returned orders for this customer.</p>
                     )
                   )}
                   {dossierTab === "interactions" && (
@@ -749,14 +749,14 @@ export default function Dashboard() {
                       dossierDetails.interactions.map((it, idx) => (
                         <div key={`${it.rowKey}-${idx}`} style={{ padding: "6px 0", borderBottom: "1px dashed var(--border-color)", display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
                           <span style={{ color: "var(--primary)", fontWeight: "600" }}>
-                            {it.type} ({it.campaign || "M002"}) · {it.rowKey}
+                            {it.campaign || "M002"} Offer · {it.channel || "Email"} ({it.rowKey})
                           </span>
                           <span style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>{it.formattedDate || it.timestamp}</span>
                         </div>
                       ))
                     ) : (
                       <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>
-                        No prior campaign dispatches recorded in crm_interaction for this account.
+                        No offers or vouchers sent to this customer yet.
                       </p>
                     )
                   )}
@@ -766,11 +766,11 @@ export default function Dashboard() {
 
             <div className="dossier-action-section">
               <div className="action-rule-header">
-                <strong>Autonomous Playbook Recommendation</strong>
-                <span style={{ color: "var(--danger)", fontWeight: "700" }}>Critical Priority</span>
+                <strong>Recommended Follow-Up Offer</strong>
+                <span style={{ color: "var(--danger)", fontWeight: "700" }}>High Priority</span>
               </div>
               <p style={{ fontSize: "12.5px", color: "var(--text-sub)", lineHeight: "1.5" }}>
-                Because churn probability is elevated ({selectedCustomer.risk}%) and the account has been inactive for {selectedCustomer.recency} days, Playbook <b>{selectedCustomer.campaign}</b> is queued to recover customer lifetime value.
+                This customer has not ordered in {selectedCustomer.recency} days ({selectedCustomer.risk}% drop-off risk). Sending <b>{selectedCustomer.campaign}</b> helps encourage their next repeat purchase.
               </p>
 
               <div style={{ display: "flex", gap: "10px", marginTop: "14px" }}>
@@ -783,7 +783,7 @@ export default function Dashboard() {
                   }}
                 >
                   <Sliders size={13} />
-                  <span>Simulate in What-If Studio</span>
+                  <span>Check What-If Scenarios</span>
                 </button>
                 <button
                   className="action-btn-primary"
@@ -794,7 +794,7 @@ export default function Dashboard() {
                   }}
                 >
                   <Send size={13} />
-                  <span>Dispatch Playbook</span>
+                  <span>Send Offer</span>
                 </button>
               </div>
             </div>

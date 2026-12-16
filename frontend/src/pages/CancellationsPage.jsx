@@ -20,6 +20,14 @@ const currFmt = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 2,
 });
 
+const RETURN_FIELD_LABELS = {
+  cid: "Customer ID",
+  ts14: "Return Timestamp",
+  invoice: "Order Number",
+  amount: "Refund Amount (₹)",
+  reason: "Return Reason",
+};
+
 export default function CancellationsPage() {
   const navigate = useNavigate();
   const [cancels, setCancels] = useState([]);
@@ -100,18 +108,18 @@ export default function CancellationsPage() {
       {/* Header */}
       <div className="panel-card-header" style={{ marginBottom: "22px" }}>
         <div>
-          <span className="eyebrow-badge">APEX COMMERCE · FRICTION TELEMETRY</span>
+          <span className="eyebrow-badge">APEX COMMERCE · RETURNS &amp; REFUNDS</span>
           <h1 className="hero-heading" style={{ fontSize: "28px", marginTop: "4px" }}>
-            Returns &amp; <em>Cancellation Analytics</em>
+            Returns &amp; <em>Refund Summary</em>
           </h1>
           <p className="hero-paragraph" style={{ marginBottom: 0 }}>
-            {(stats?.totalCancellations ?? 0).toLocaleString()} customer return signals and cancellation events analyzed to model early churn risk indicators.
+            {(stats?.totalCancellations ?? 0).toLocaleString()} cancelled or returned orders reviewed to spot customers needing support or follow-up.
           </p>
         </div>
 
         <button className="secondary-button" onClick={handleExport}>
           <Download size={14} />
-          <span>Export View CSV</span>
+          <span>Download List</span>
         </button>
       </div>
 
@@ -120,7 +128,7 @@ export default function CancellationsPage() {
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-danger)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">CANCELLED TRANSACTIONS</span>
+            <span className="metric-box-title">CANCELLED &amp; RETURNED ORDERS</span>
             <div className="metric-box-icon" style={{ background: "var(--danger-light)", color: "var(--danger)" }}>
               <RotateCcw size={18} />
             </div>
@@ -129,15 +137,15 @@ export default function CancellationsPage() {
             {(stats?.totalCancellations ?? 0).toLocaleString()}
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code">Indexed in crm_cancellations</span>
-            <span className="footer-desc">All credit notes &amp; order reversals</span>
+            <span className="footer-code">All Refunds &amp; Returns</span>
+            <span className="footer-desc">Credit notes &amp; order reversals</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-amber)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">TOTAL REFUNDED EXPOSURE</span>
+            <span className="metric-box-title">TOTAL REFUNDED AMOUNT</span>
             <div className="metric-box-icon" style={{ background: "var(--warning-light)", color: "var(--warning)" }}>
               <TrendingDown size={18} />
             </div>
@@ -146,38 +154,38 @@ export default function CancellationsPage() {
             {currFmt.format(stats?.totalRefunded ?? 0)}
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code">{stats?.returnRatePercentage ?? 0}% Event Ratio</span>
-            <span className="footer-desc">Returns vs completed invoices</span>
+            <span className="footer-code">{stats?.returnRatePercentage ?? 0}% Return Ratio</span>
+            <span className="footer-desc">Returns vs completed orders</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-purple)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">CHURN CORRELATION LIFT</span>
+            <span className="metric-box-title">REPEAT ORDER IMPACT</span>
             <div className="metric-box-icon" style={{ background: "var(--purple-light)", color: "var(--purple)" }}>
               <ShieldAlert size={18} />
             </div>
           </div>
           <div className="metric-box-value" style={{ color: "var(--warning)" }}>+34%</div>
           <div className="metric-box-footer">
-            <span className="footer-code">ML Feature Weight</span>
-            <span className="footer-desc">Repeated returns accelerate dormancy risk</span>
+            <span className="footer-code">Higher Drop-Off Risk</span>
+            <span className="footer-desc">Repeat returns indicate dissatisfied buyers</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-primary)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">RECOVERY PLAYBOOK</span>
+            <span className="metric-box-title">WIN-BACK OFFER RULE</span>
             <div className="metric-box-icon" style={{ background: "var(--primary-light)", color: "var(--primary)" }}>
               <AlertOctagon size={18} />
             </div>
           </div>
-          <div className="metric-box-value">M002 Win-Back</div>
+          <div className="metric-box-value">M002 Discount</div>
           <div className="metric-box-footer">
-            <span className="footer-code" style={{ color: "var(--success)" }}>Automated Trigger</span>
-            <span className="footer-desc">Proactive outreach on friction spikes</span>
+            <span className="footer-code" style={{ color: "var(--success)" }}>Support Follow-Up</span>
+            <span className="footer-desc">Proactive outreach after a return</span>
           </div>
         </div>
       </section>
@@ -188,7 +196,7 @@ export default function CancellationsPage() {
           <Search size={14} className="search-icon" />
           <input
             type="text"
-            placeholder="Search cancellation invoice (C513775) or customer ID (C014095)..."
+            placeholder="Search return order (C513775) or customer ID (C014095)..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -254,13 +262,13 @@ export default function CancellationsPage() {
             <table className="enterprise-data-table">
               <thead>
                 <tr>
-                  <th>Invoice No</th>
+                  <th>Order No</th>
                   <th>Customer ID</th>
-                  <th>Cancellation Date</th>
+                  <th>Return Date</th>
                   <th style={{ textAlign: "right" }}>Refund Amount</th>
-                  <th>Friction Classification</th>
-                  <th>Signal Status</th>
-                  <th>Inspect</th>
+                  <th>Return Reason</th>
+                  <th>Status</th>
+                  <th>Details</th>
                 </tr>
               </thead>
               <tbody>
@@ -284,7 +292,7 @@ export default function CancellationsPage() {
                     </td>
                     <td>{c.reason || "Customer return / cancellation"}</td>
                     <td>
-                      <span className="badge-tag danger">FRICTION LOGGED</span>
+                      <span className="badge-tag danger">RETURN LOGGED</span>
                     </td>
                     <td>
                       <button
@@ -294,7 +302,7 @@ export default function CancellationsPage() {
                           openCancelInspect(c);
                         }}
                       >
-                        Inspect
+                        View Details
                       </button>
                     </td>
                   </tr>
@@ -323,37 +331,37 @@ export default function CancellationsPage() {
           <div className="dossier-dialog" style={{ maxWidth: "540px" }} onClick={(e) => e.stopPropagation()}>
             <div className="dossier-header">
               <div>
-                <span className="eyebrow-badge">RETURN FRICTION SIGNAL</span>
+                <span className="eyebrow-badge">CUSTOMER RETURN RECORD</span>
                 <h2>#{selectedCancel.invoice}</h2>
-                <p>Account: {selectedCancel.customer_id} · Logged: {selectedCancel.date}</p>
+                <p>Customer: {selectedCancel.customer_id} · Date: {selectedCancel.date}</p>
               </div>
               <button className="dossier-close-btn" onClick={() => setSelectedCancel(null)}>✕</button>
             </div>
 
             <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Refund / Reversal Value</span>
+                <span className="stat-sublabel">Refund Amount</span>
                 <span className="stat-highlight" style={{ color: "var(--danger)" }}>
                   -{currFmt.format(Math.abs(selectedCancel.amount || 0))}
                 </span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">ML Churn Risk</span>
+                <span className="stat-sublabel">Customer Drop-Off Risk</span>
                 <span className="stat-highlight" style={{ color: "var(--warning)" }}>
-                  {inspectMeta.customer ? `${Math.round((inspectMeta.customer.churnProb || 0) * 100)}% (${inspectMeta.customer.segment})` : "+34% Risk Lift"}
+                  {inspectMeta.customer ? `${Math.round((inspectMeta.customer.churnProb || 0) * 100)}% (${inspectMeta.customer.segment})` : "+34% Risk Impact"}
                 </span>
               </div>
             </div>
 
             <div className="dossier-action-section">
               <div className="action-rule-header">
-                <strong>HBase Composite RowKey Mapping</strong>
+                <strong>Verified Return Details</strong>
                 <span className="badge-tag danger">
-                  crm_cancellations {inspectMeta.probe?.latencyMs ? `· ${inspectMeta.probe.latencyMs}ms` : ""}
+                  Verified Return Record
                 </span>
               </div>
               <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--primary)", margin: "6px 0 12px", wordBreak: "break-all" }}>
-                {selectedCancel.customer_id}#{selectedCancel.ts14 || selectedCancel.date?.replace(/[- :]/g, "").slice(0, 14)}#{selectedCancel.invoice}
+                Return Ref: {selectedCancel.customer_id} · #{selectedCancel.invoice}
               </p>
 
               {inspectMeta.loading ? (
@@ -363,16 +371,16 @@ export default function CancellationsPage() {
                   <table className="enterprise-data-table">
                     <thead>
                       <tr>
-                        <th>Family</th>
-                        <th>Qualifier</th>
-                        <th>Live Cell Value</th>
+                        <th>Category</th>
+                        <th>Detail Field</th>
+                        <th>Recorded Value</th>
                       </tr>
                     </thead>
                     <tbody>
                       {inspectMeta.probe.cells.map((cell, i) => (
                         <tr key={`${cell.qualifier}-${i}`}>
-                          <td><span className="badge-tag danger">{cell.family}</span></td>
-                          <td style={{ fontFamily: "var(--font-mono)", fontWeight: 700 }}>{cell.qualifier}</td>
+                          <td><span className="badge-tag danger">Return Info</span></td>
+                          <td style={{ fontWeight: 700 }}>{RETURN_FIELD_LABELS[cell.qualifier] || cell.qualifier}</td>
                           <td style={{ fontFamily: "var(--font-mono)", color: "var(--danger)" }}>{cell.value}</td>
                         </tr>
                       ))}
@@ -391,7 +399,7 @@ export default function CancellationsPage() {
                   }}
                 >
                   <User size={13} />
-                  <span>Open Customer Dossier</span>
+                  <span>View Customer Profile</span>
                 </button>
                 <button className="primary-button" onClick={() => setSelectedCancel(null)}>
                   Done

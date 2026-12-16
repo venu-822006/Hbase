@@ -124,18 +124,18 @@ export default function ProductsPage() {
       {/* Header */}
       <div className="panel-card-header" style={{ marginBottom: "22px" }}>
         <div>
-          <span className="eyebrow-badge">APEX COMMERCE · MERCHANDISE REPOSITORY</span>
+          <span className="eyebrow-badge">APEX COMMERCE · STORE INVENTORY</span>
           <h1 className="hero-heading" style={{ fontSize: "28px", marginTop: "4px" }}>
-            Product Catalog &amp; <em>SKU Intelligence</em>
+            Product Catalog &amp; <em>Sales Performance</em>
           </h1>
           <p className="hero-paragraph" style={{ marginBottom: 0 }}>
-            4,723 distinct retail SKUs extracted from 988,278 raw transaction lines with live revenue, order volume, and return telemetry.
+            Browse {(summary?.totalSkus ?? 0).toLocaleString()} retail products with unit volume, total revenue, and customer return rates.
           </p>
         </div>
 
         <button className="secondary-button" onClick={handleExport}>
           <Download size={14} />
-          <span>Export View CSV</span>
+          <span>Download List</span>
         </button>
       </div>
 
@@ -144,7 +144,7 @@ export default function ProductsPage() {
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-primary)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">CATALOG MERCHANDISE SKUS</span>
+            <span className="metric-box-title">PRODUCTS IN CATALOG</span>
             <div className="metric-box-icon" style={{ background: "var(--primary-light)", color: "var(--primary)" }}>
               <Package size={18} />
             </div>
@@ -153,15 +153,15 @@ export default function ProductsPage() {
             <AnimatedNumber value={summary?.totalSkus ?? 0} />
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code" style={{ color: "var(--success)" }}>100% SKU Coverage</span>
-            <span className="footer-desc">Indexed across 7 merchandise categories</span>
+            <span className="footer-code" style={{ color: "var(--success)" }}>Full Store Catalog</span>
+            <span className="footer-desc">Organized across 7 store categories</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-success)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">TOTAL CATALOG REVENUE</span>
+            <span className="metric-box-title">TOTAL PRODUCT SALES</span>
             <div className="metric-box-icon" style={{ background: "var(--success-light)", color: "var(--success)" }}>
               <DollarSign size={18} />
             </div>
@@ -173,15 +173,15 @@ export default function ProductsPage() {
             />
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code">963K positive sales lines</span>
-            <span className="footer-desc">Aggregated from multi-year order logs</span>
+            <span className="footer-code">Completed Item Sales</span>
+            <span className="footer-desc">Combined sales across customer orders</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-purple)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">TOTAL UNITS INVOICED</span>
+            <span className="metric-box-title">TOTAL UNITS SOLD</span>
             <div className="metric-box-icon" style={{ background: "var(--purple-light)", color: "var(--purple)" }}>
               <TrendingUp size={18} />
             </div>
@@ -196,7 +196,7 @@ export default function ProductsPage() {
             <span className="footer-code" style={{ color: "var(--warning)" }}>
               {numFmt.format(summary?.totalUnitsCancelled ?? 0)} returned units
             </span>
-            <span className="footer-desc">Return rate computed per SKU</span>
+            <span className="footer-desc">Return rate calculated per item</span>
           </div>
         </div>
 
@@ -213,7 +213,7 @@ export default function ProductsPage() {
           </div>
           <div className="metric-box-footer">
             <span className="footer-code">Top Category: {summary?.topCategory || "—"}</span>
-            <span className="footer-desc">Weighted SKU catalog baseline</span>
+            <span className="footer-desc">Average catalog selling price</span>
           </div>
         </div>
       </section>
@@ -229,7 +229,7 @@ export default function ProductsPage() {
               className={`toggle-option ${selectedCategory === "all" ? "selected" : ""}`}
               onClick={() => { setSelectedCategory("all"); setPage(0); }}
             >
-              All ({summary?.totalSkus?.toLocaleString() || "4,723"})
+              All ({(summary?.totalSkus ?? 0).toLocaleString()})
             </button>
             {categories.map((c) => (
               <button
@@ -252,7 +252,7 @@ export default function ProductsPage() {
             <Search size={14} className="search-icon" />
             <input
               type="text"
-              placeholder="Search by StockCode (e.g. 22423) or description..."
+              placeholder="Search by product code (e.g. 22423) or item name..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(0); }}
               style={{ background: "transparent", border: "none", outline: "none", width: "100%", fontSize: "12.5px", color: "var(--text-main)" }}
@@ -276,12 +276,12 @@ export default function ProductsPage() {
                 cursor: "pointer",
               }}
             >
-              <option value="revenue">Total Revenue (Gross)</option>
-              <option value="unitsSold">Units Sold (Volume)</option>
-              <option value="orderCount">Order Count (Frequency)</option>
+              <option value="revenue">Total Sales</option>
+              <option value="unitsSold">Units Sold</option>
+              <option value="orderCount">Order Count</option>
               <option value="avgPrice">Average Price</option>
-              <option value="cancellationRate">Return / Cancellation Rate</option>
-              <option value="stockCode">StockCode</option>
+              <option value="cancellationRate">Return Rate</option>
+              <option value="stockCode">Product Code</option>
             </select>
 
             <button
@@ -308,11 +308,11 @@ export default function ProductsPage() {
         >
           <div>
             <h3 style={{ fontSize: "15px", fontWeight: "700", color: "var(--text-main)", margin: 0 }}>
-              Merchandise Catalog Records
+              Store Product Catalog
             </h3>
             <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
               Showing {products.length > 0 ? page * pageSize + 1 : 0} –{" "}
-              {Math.min((page + 1) * pageSize, totalElements)} of {totalElements.toLocaleString()} SKUs
+              {Math.min((page + 1) * pageSize, totalElements)} of {totalElements.toLocaleString()} items
             </span>
           </div>
 
@@ -350,15 +350,15 @@ export default function ProductsPage() {
             <table className="enterprise-data-table">
               <thead>
                 <tr>
-                  <th>StockCode</th>
-                  <th>Product Description</th>
+                  <th>Product Code</th>
+                  <th>Item Description</th>
                   <th>Category</th>
                   <th style={{ textAlign: "right" }}>Avg Price</th>
                   <th style={{ textAlign: "right" }}>Units Sold</th>
-                  <th style={{ textAlign: "right" }}>Total Revenue</th>
+                  <th style={{ textAlign: "right" }}>Total Sales</th>
                   <th style={{ textAlign: "right" }}>Orders</th>
-                  <th>Return Risk</th>
-                  <th>Inspect</th>
+                  <th>Return Rate</th>
+                  <th>Details</th>
                 </tr>
               </thead>
               <tbody>
@@ -415,7 +415,7 @@ export default function ProductsPage() {
                             setSelectedProduct(p);
                           }}
                         >
-                          View SKU
+                          View Item
                         </button>
                       </td>
                     </tr>
@@ -428,7 +428,7 @@ export default function ProductsPage() {
 
         <div className="pagination-bar">
           <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-            Page {page + 1} of {Math.max(1, totalPages)} ({totalElements.toLocaleString()} total SKUs)
+            Page {page + 1} of {Math.max(1, totalPages)} ({totalElements.toLocaleString()} total items)
           </span>
           <div className="pagination-controls">
             <button className="pagination-btn" disabled={page === 0 || loading} onClick={() => setPage(0)}>
@@ -453,7 +453,7 @@ export default function ProductsPage() {
           <div className="dossier-dialog" style={{ maxWidth: "580px" }} onClick={(e) => e.stopPropagation()}>
             <div className="dossier-header">
               <div>
-                <span className="eyebrow-badge">SKU DIAGNOSTIC DOSSIER</span>
+                <span className="eyebrow-badge">PRODUCT PERFORMANCE SUMMARY</span>
                 <h2>{selectedProduct.stockCode}</h2>
                 <p>{selectedProduct.description} · {selectedProduct.category}</p>
               </div>
@@ -462,7 +462,7 @@ export default function ProductsPage() {
 
             <div className="dossier-grid">
               <div className="dossier-stat">
-                <span className="stat-sublabel">Gross Revenue</span>
+                <span className="stat-sublabel">Total Sales</span>
                 <span className="stat-highlight" style={{ color: "var(--success)" }}>
                   {currFmt.format(selectedProduct.totalRevenue)}
                 </span>
@@ -482,7 +482,7 @@ export default function ProductsPage() {
                 </span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Settled Orders</span>
+                <span className="stat-sublabel">Completed Orders</span>
                 <span className="stat-highlight">{selectedProduct.orderCount?.toLocaleString()}</span>
               </div>
               <div className="dossier-stat">
@@ -493,17 +493,17 @@ export default function ProductsPage() {
 
             <div className="dossier-action-section">
               <div className="action-rule-header">
-                <strong>Return &amp; Quality Risk Evaluation</strong>
+                <strong>Return &amp; Quality Check</strong>
                 <span style={{ color: getRiskColor(selectedProduct.cancellationRate), fontWeight: "700" }}>
-                  {Math.round((selectedProduct.cancellationRate || 0) * 1000) / 10}% Cancellation Rate
+                  {Math.round((selectedProduct.cancellationRate || 0) * 1000) / 10}% Return Rate
                 </span>
               </div>
               <p style={{ fontSize: "12.5px", color: "var(--text-sub)" }}>
-                Recorded {selectedProduct.cancelCount} cancelled invoices vs {selectedProduct.orderCount} completed orders across {selectedProduct.customerCount} purchasing accounts.
+                Recorded {selectedProduct.cancelCount} returned orders compared to {selectedProduct.orderCount} completed orders across {selectedProduct.customerCount} purchasing customers.
               </p>
               <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "14px" }}>
                 <button className="primary-button" onClick={() => setSelectedProduct(null)}>
-                  Close Dossier
+                  Close Summary
                 </button>
               </div>
             </div>

@@ -7,9 +7,9 @@ import {
   Megaphone,
   ShoppingBag,
   RotateCcw,
-  Database,
+  Sparkles,
   Layers,
-  Server,
+  Activity,
   Package,
   Factory,
   Headset,
@@ -17,74 +17,76 @@ import {
 
 const navSections = [
   {
-    label: "REVENUE & CRM",
+    label: "CUSTOMER PORTAL",
     items: [
-      { name: "Executive 360", path: "/", icon: LayoutDashboard, badge: "Live" },
-      { name: "Account Directory", path: "/customers", icon: Users, badge: "CRM" },
-      { name: "Voucher & Campaigns", path: "/campaigns", icon: Megaphone, badge: "ROI" },
-      { name: "Predictive Studio", path: "/segmentation", icon: BrainCircuit, badge: "ML" },
+      { name: "Business Overview", path: "/", icon: LayoutDashboard, liveDot: true },
+      { name: "Customer Directory", path: "/customers", icon: Users },
+      { name: "Offers & Vouchers", path: "/campaigns", icon: Megaphone },
+      { name: "Customer Forecast", path: "/segmentation", icon: BrainCircuit },
     ],
   },
   {
-    label: "SUPPLY CHAIN & SRM",
+    label: "VENDORS & ORDERS",
     items: [
-      { name: "Vendor Scorecards", path: "/suppliers", icon: Factory, badge: "SRM" },
-      { name: "Service & RMA Desk", path: "/service-desk", icon: Headset, badge: "RMA" },
-      { name: "Merchandise SKUs", path: "/products", icon: Package, badge: "SKU" },
-      { name: "Invoiced Orders", path: "/orders", icon: ShoppingBag, badge: "ERP" },
+      { name: "Supplier Scorecards", path: "/suppliers", icon: Factory },
+      { name: "Returns & Support", path: "/service-desk", icon: Headset },
+      { name: "Product Catalog", path: "/products", icon: Package },
+      { name: "Customer Orders", path: "/orders", icon: ShoppingBag },
     ],
   },
   {
-    label: "DATA OPS & TELEMETRY",
+    label: "RETURNS & RECORDS",
     items: [
-      { name: "Returns Analytics", path: "/cancellations", icon: RotateCcw, badge: "RET" },
-      { name: "Lakehouse Explorer", path: "/warehouse", icon: Layers, badge: "HBase" },
+      { name: "Refunds & Returns", path: "/cancellations", icon: RotateCcw },
+      { name: "Store Records & Lookup", path: "/warehouse", icon: Layers },
     ],
   },
 ];
 
 const PERSONA_META = {
-  "VP Retention Ops": { initials: "VR", dept: "CRM Growth & Churn" },
-  "Merchandise SRM": { initials: "MS", dept: "Vendor & Supply Chain" },
-  "Service RMA Lead": { initials: "SR", dept: "Customer Support SLA" },
-  "Data Architect": { initials: "DA", dept: "HBase & ML Ops" },
+  "Customer Growth Manager": { initials: "CG", dept: "Customer Loyalty & Offers" },
+  "Vendor & Purchasing Lead": { initials: "VP", dept: "Supplier & Stock Quality" },
+  "Customer Support Lead": { initials: "CS", dept: "Returns & Order Help" },
+  "Store Operations Lead": { initials: "SO", dept: "Store Records & History" },
 };
 
 export default function Sidebar({ isOpen = false, onClose }) {
-  const [persona, setPersona] = useState(
-    () => localStorage.getItem("apex_persona") || "VP Retention Ops"
-  );
+  const [persona, setPersona] = useState(() => {
+    const saved = localStorage.getItem("apex_persona");
+    return PERSONA_META[saved] ? saved : "Customer Growth Manager";
+  });
 
   useEffect(() => {
     const handler = () => {
-      setPersona(localStorage.getItem("apex_persona") || "VP Retention Ops");
+      const saved = localStorage.getItem("apex_persona");
+      setPersona(PERSONA_META[saved] ? saved : "Customer Growth Manager");
     };
     window.addEventListener("apex_persona_changed", handler);
     return () => window.removeEventListener("apex_persona_changed", handler);
   }, []);
 
-  const meta = PERSONA_META[persona] || PERSONA_META["VP Retention Ops"];
+  const meta = PERSONA_META[persona] || PERSONA_META["Customer Growth Manager"];
 
   return (
     <aside className={`app-sidebar ${isOpen ? "mobile-open" : ""}`}>
-      {/* Corporate Brand Header */}
+      {/* Brand Header */}
       <div className="sidebar-brand">
-        <div className="brand-icon-box" style={{ background: "linear-gradient(135deg, #2563eb, #4f46e5)" }}>
-          <Database size={18} color="#ffffff" />
+        <div className="brand-icon-box">
+          <Sparkles size={17} color="#ffffff" />
         </div>
         <div className="brand-title-group">
           <h2>APEX COMMERCE</h2>
-          <span>UNIFIED CRM &amp; SRM SUITE</span>
+          <span>Customer &amp; Vendor Hub</span>
         </div>
       </div>
 
-      {/* Grouped Navigation */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "12px", flex: "1 1 auto", minHeight: 0, overflowY: "auto" }}>
+      {/* Clean Single-Line Navigation */}
+      <div className="sidebar-scroll-body">
         {navSections.map((section) => (
-          <div key={section.label} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+          <div key={section.label} className="sidebar-section-group">
             <div className="sidebar-section-label">{section.label}</div>
             <nav className="sidebar-nav-list">
-              {section.items.map(({ name, path, icon: Icon, badge }) => (
+              {section.items.map(({ name, path, icon: Icon, liveDot }) => (
                 <NavLink
                   key={path}
                   to={path}
@@ -98,7 +100,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
                     <Icon size={15} />
                   </div>
                   <span className="nav-label">{name}</span>
-                  {badge && <span className="nav-counter-tag">{badge}</span>}
+                  {liveDot && <span className="nav-live-dot" title="Live Store Metrics" />}
                 </NavLink>
               ))}
             </nav>
@@ -106,36 +108,33 @@ export default function Sidebar({ isOpen = false, onClose }) {
         ))}
       </div>
 
-      {/* Cluster Health Status */}
+      {/* Store Sync Status Card */}
       <div className="cluster-health-card">
         <div className="cluster-header">
-          <Server size={13} color="var(--primary)" />
-          <span>Production Cluster</span>
+          <Activity size={13} color="var(--success)" />
+          <span>Live Store Pulse</span>
         </div>
 
         <div className="portfolio-stat-rows">
           <div className="portfolio-stat-item">
-            <span className="stat-label">HBase RegionServer</span>
-            <span className="stat-val" style={{ color: "var(--success)" }}>:16020 Active</span>
+            <span className="stat-label">Order Sync</span>
+            <span className="stat-val" style={{ color: "var(--success)" }}>Active</span>
           </div>
           <div className="portfolio-stat-item">
-            <span className="stat-label">Tables Managed</span>
-            <span className="stat-val">7 HBase Tables</span>
+            <span className="stat-label">Ledgers</span>
+            <span className="stat-val">8 Store Views</span>
           </div>
         </div>
 
         <div className="cluster-meta-row">
           <div className="meta-dot online" />
-          <span className="meta-text" style={{ flex: 1 }}>ZooKeeper :2181</span>
-          <span style={{ fontSize: "10px", fontFamily: "var(--font-mono)", color: "var(--success)", fontWeight: 700 }}>
-            &lt;2ms SLA
-          </span>
+          <span className="meta-text" style={{ flex: 1 }}>All Records Up to Date</span>
         </div>
       </div>
 
-      {/* Active Corporate Operator Card */}
+      {/* Active Workspace Operator */}
       <div className="sidebar-user-card">
-        <div className="user-avatar-initials" style={{ background: "linear-gradient(135deg, #2563eb, #3b82f6)", color: "#fff" }}>
+        <div className="user-avatar-initials">
           {meta.initials}
         </div>
         <div className="user-details">

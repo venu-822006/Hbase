@@ -121,10 +121,10 @@ export default function CustomersPage() {
         )
       );
       setToast(
-        `Assigned ${selectedCustomer.customer_id} to ${res.owner || ownerDraft} (${res.lifecycleStage || stageDraft}) · HBase synced`
+        `Assigned ${selectedCustomer.customer_id} to ${res.owner || ownerDraft} (${res.lifecycleStage || stageDraft}) · Saved`
       );
     } catch {
-      setToast(`Failed updating owner in HBase for ${selectedCustomer.customer_id}`);
+      setToast(`Failed updating team owner for ${selectedCustomer.customer_id}`);
     } finally {
       setSavingOwner(false);
       setTimeout(() => setToast(""), 4500);
@@ -141,11 +141,11 @@ export default function CustomersPage() {
         cid: selectedCustomer.customer_id,
         campaignId: campId,
         channel: "EMAIL",
-        notes: `Autonomous playbook ${campName} dispatched from Customer 360`,
+        notes: `Offer ${campName} sent from Customer Profile`,
       });
-      setToast(`Dispatched ${campId} to ${selectedCustomer.customer_id}! HBase row: ${res.rowKey}`);
+      setToast(`Sent ${campName} to ${selectedCustomer.customer_id}! (Ref: ${res.rowKey})`);
     } catch {
-      setToast(`Dispatched playbook to ${selectedCustomer.customer_id}!`);
+      setToast(`Failed sending offer to ${selectedCustomer.customer_id}.`);
     }
     setSelectedCustomer(null);
     setTimeout(() => setToast(""), 4500);
@@ -221,7 +221,7 @@ export default function CustomersPage() {
     link.setAttribute("download", `customer_directory_export.csv`);
     document.body.appendChild(link);
     link.click();
-    setToast(`Exported ${displayed.length} customer records to CSV!`);
+    setToast(`Downloaded ${displayed.length} customer profiles to spreadsheet!`);
     setTimeout(() => setToast(""), 3500);
   };
 
@@ -239,10 +239,10 @@ export default function CustomersPage() {
       {/* Module Header */}
       <div className="panel-card-header" style={{ marginBottom: "22px" }}>
         <div>
-          <span className="eyebrow-badge">APEX COMMERCE · CUSTOMER INTELLIGENCE 360</span>
+          <span className="eyebrow-badge">APEX COMMERCE · BUYER PROFILES</span>
           <h1 className="hero-heading" style={{ fontSize: "28px", marginTop: "4px" }}>Customer Directory</h1>
           <p className="hero-paragraph" style={{ marginBottom: "0" }}>
-            Comprehensive account directory with real-time churn risk probabilities, lifetime spend forecasts, and autonomous engagement playbooks.
+            View every customer profile, check their drop-off risk and expected 12-month spend, and send personalized retention offers.
           </p>
         </div>
 
@@ -259,7 +259,7 @@ export default function CustomersPage() {
 
           <button className="secondary-button" onClick={handleExport}>
             <Download size={14} />
-            <span>Export Filtered ({displayed.length})</span>
+            <span>Download List ({displayed.length})</span>
           </button>
         </div>
       </div>
@@ -279,14 +279,14 @@ export default function CustomersPage() {
             <Search size={14} className="search-icon" />
             <input
               type="text"
-              placeholder="Search account ID or country..."
+              placeholder="Search customer ID or country..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(0); }}
               style={{ background: "transparent", border: "none", outline: "none", width: "100%", fontSize: "12.5px", color: "var(--text-main)" }}
             />
           </div>
 
-          {/* Quick Segment Filter Pills */}
+          {/* Quick Group Filter Pills */}
           <div className="view-mode-toggle">
             {["ALL", "Premium", "Loyal", "Regular", "Low value"].map((seg) => (
               <button
@@ -294,7 +294,7 @@ export default function CustomersPage() {
                 className={`toggle-option ${segmentFilter === seg ? "selected" : ""}`}
                 onClick={() => { setSegmentFilter(seg); setPage(0); }}
               >
-                {seg === "ALL" ? "All Segments" : seg}
+                {seg === "ALL" ? "All Groups" : seg}
               </button>
             ))}
           </div>
@@ -302,8 +302,8 @@ export default function CustomersPage() {
           {/* Risk Filters */}
           <div className="view-mode-toggle">
             {[
-              { id: "ALL", label: "All Risks" },
-              { id: "HIGH", label: "Critical (>60%)" },
+              { id: "ALL", label: "All Risk Levels" },
+              { id: "HIGH", label: "High Risk (>60%)" },
               { id: "MEDIUM", label: "Medium (30-60%)" },
               { id: "SAFE", label: "Healthy (<30%)" },
             ].map(({ id, label }) => (
@@ -332,7 +332,7 @@ export default function CustomersPage() {
                 outline: "none",
               }}
             >
-              <option value="ALL">All Account Owners</option>
+              <option value="ALL">All Team Owners</option>
               {ACCOUNT_OWNERS.map((owner) => (
                 <option key={owner} value={owner}>{owner}</option>
               ))}
@@ -352,10 +352,10 @@ export default function CustomersPage() {
                 outline: "none",
               }}
             >
-              <option value="risk">Sort by Churn Risk</option>
-              <option value="spend">Sort by Total GMV</option>
-              <option value="clv">Sort by Projected CLV</option>
-              <option value="recency">Sort by Dormancy</option>
+              <option value="risk">Sort by Drop-Off Risk</option>
+              <option value="spend">Sort by Total Spend</option>
+              <option value="clv">Sort by Expected 12M Spend</option>
+              <option value="recency">Sort by Days Inactive</option>
             </select>
           </div>
         </div>
@@ -395,14 +395,14 @@ export default function CustomersPage() {
                 <th style={{ width: "40px", textAlign: "center" }}>Compare</th>
                 <th>Customer ID</th>
                 <th>Country</th>
-                <th>Segment</th>
-                <th>Owner & Stage</th>
+                <th>Group</th>
+                <th>Owner &amp; Stage</th>
                 <th>Health Score</th>
-                <th>Churn Risk</th>
-                <th>Projected CLV</th>
-                <th>Total Invoiced</th>
-                <th>Dormancy</th>
-                <th>Inspect</th>
+                <th>Drop-Off Risk</th>
+                <th>Expected 12M Spend</th>
+                <th>Total Past Spend</th>
+                <th>Last Order</th>
+                <th>Details</th>
               </tr>
             </thead>
             <tbody>
@@ -479,7 +479,7 @@ export default function CustomersPage() {
                       <button
                         className="icon-action-btn"
                         onClick={() => openCustomerDossier(c)}
-                        title="View Customer Dossier"
+                        title="View Customer Summary"
                       >
                         <Eye size={14} />
                       </button>
@@ -515,9 +515,9 @@ export default function CustomersPage() {
           >
             <div className="dossier-header">
               <div>
-                <span className="eyebrow-badge">ACCOUNT BENCHMARKING</span>
+                <span className="eyebrow-badge">CUSTOMER COMPARISON</span>
                 <h2>Side-by-Side Customer Comparison</h2>
-                <p>Comparative behavioral RFM, health score, and predictive retention metrics</p>
+                <p>Compare shopping frequency, health score, spend, and retention risk</p>
               </div>
               <button className="dossier-close-btn" onClick={() => setShowCompareModal(false)}>✕</button>
             </div>
@@ -546,24 +546,24 @@ export default function CustomersPage() {
                         </strong>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "var(--text-muted)" }}>Churn Risk:</span>
+                        <span style={{ color: "var(--text-muted)" }}>Drop-Off Risk:</span>
                         <strong style={{ color: riskPct > 60 ? "var(--danger)" : "var(--success)" }}>{riskPct}%</strong>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "var(--text-muted)" }}>Projected CLV:</span>
+                        <span style={{ color: "var(--text-muted)" }}>Expected 12M Spend:</span>
                         <strong>{currFmt.format(c.clv_pred || 0)}</strong>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "var(--text-muted)" }}>Historical GMV:</span>
+                        <span style={{ color: "var(--text-muted)" }}>Total Past Spend:</span>
                         <strong>{currFmt.format(c.monetary || 0)}</strong>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "var(--text-muted)" }}>Invoiced Orders:</span>
+                        <span style={{ color: "var(--text-muted)" }}>Completed Orders:</span>
                         <strong>{c.frequency}</strong>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "var(--text-muted)" }}>Dormancy:</span>
-                        <strong>{c.recency} days</strong>
+                        <span style={{ color: "var(--text-muted)" }}>Last Order:</span>
+                        <strong>{c.recency} days ago</strong>
                       </div>
                     </div>
 
@@ -576,7 +576,7 @@ export default function CustomersPage() {
                       }}
                     >
                       <Sliders size={13} />
-                      <span>Simulate Trajectory</span>
+                      <span>Check What-If Scenarios</span>
                     </button>
                   </div>
                 );
@@ -601,16 +601,16 @@ export default function CustomersPage() {
         </div>
       )}
 
-      {/* Customer 360 Dossier Modal */}
+      {/* Customer Profile Modal */}
       {selectedCustomer && (
         <div className="dossier-overlay" onClick={() => setSelectedCustomer(null)}>
           <div className="dossier-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="dossier-header">
               <div>
-                <span className="eyebrow-badge">CUSTOMER PROFILE 360</span>
+                <span className="eyebrow-badge">CUSTOMER PROFILE</span>
                 <h2>{selectedCustomer.customer_id}</h2>
                 <p>
-                  Location: {selectedCustomer.country} · Tier: {selectedCustomer.segment} · Owner: {selectedCustomer.owner || "Priya Nair"} ({selectedCustomer.lifecycleStage || "Save Queue"})
+                  Country: {selectedCustomer.country} · Group: {selectedCustomer.segment} · Owner: {selectedCustomer.owner || "Priya Nair"} ({selectedCustomer.lifecycleStage || "Save Queue"})
                 </p>
               </div>
               <button className="dossier-close-btn" onClick={() => setSelectedCustomer(null)}>✕</button>
@@ -629,25 +629,25 @@ export default function CustomersPage() {
                 </span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Churn Probability</span>
+                <span className="stat-sublabel">Drop-Off Risk</span>
                 <span className="stat-highlight" style={{ color: "var(--danger)" }}>
                   {Math.round((selectedCustomer.churn_prob || 0) * 100)}%
                 </span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Actual Lifetime GMV</span>
+                <span className="stat-sublabel">Total Past Spend</span>
                 <span className="stat-highlight">{currFmt.format(selectedCustomer.monetary || 0)}</span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Projected 12-Month CLV</span>
+                <span className="stat-sublabel">Expected 12-Month Spend</span>
                 <span className="stat-highlight">{currFmt.format(selectedCustomer.clv_pred || 0)}</span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Dormancy (Recency)</span>
+                <span className="stat-sublabel">Days Since Last Order</span>
                 <span className="stat-highlight">{selectedCustomer.recency} days ago</span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Invoiced Frequency</span>
+                <span className="stat-sublabel">Total Orders</span>
                 <span className="stat-highlight">{selectedCustomer.frequency} orders</span>
               </div>
             </div>
@@ -663,8 +663,8 @@ export default function CustomersPage() {
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                  <strong style={{ fontSize: "12.5px" }}>Account Executive & Lifecycle Ownership</strong>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Persisted to HBase crm_customer</span>
+                  <strong style={{ fontSize: "12.5px" }}>Team Contact &amp; Customer Stage</strong>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Saved to customer record</span>
                 </div>
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
                   <select
@@ -713,15 +713,15 @@ export default function CustomersPage() {
               </div>
 
               <div className="action-rule-header">
-                <strong>Autonomous Playbook Recommendation</strong>
-                <span>Real-Time Matching</span>
+                <strong>Recommended Next Offer</strong>
+                <span>Matched to History</span>
               </div>
               <p>
                 {selectedCustomer.churn_prob >= 0.6
-                  ? "Trigger Playbook M002 Win-back Discount (15% off voucher) to re-engage account before churn."
+                  ? "Send Offer M002 (Win-Back 15% Discount) to encourage this customer's next order."
                   : selectedCustomer.segment === "Premium" || selectedCustomer.segment === "Loyal"
-                  ? "Dispatch Playbook M004 VIP Loyalty Rewards & Concierge service."
-                  : "Enroll in Playbook M003 Seasonal re-engagement offers."}
+                  ? "Send Offer M004 (VIP Loyalty Rewards & Priority Perks)."
+                  : "Include in Offer M003 (Seasonal Sale Savings)."}
               </p>
               <div style={{ display: "flex", gap: "10px", marginTop: "14px" }}>
                 <button
@@ -734,7 +734,7 @@ export default function CustomersPage() {
                   }}
                 >
                   <Sliders size={13} />
-                  <span>Simulate in What-If Studio</span>
+                  <span>Check What-If Scenarios</span>
                 </button>
                 <button
                   className="action-btn-primary"
@@ -742,7 +742,7 @@ export default function CustomersPage() {
                   onClick={handleDispatchFromDossier}
                 >
                   <Send size={13} />
-                  <span>Dispatch Playbook</span>
+                  <span>Send Offer</span>
                 </button>
               </div>
 
@@ -770,10 +770,10 @@ export default function CustomersPage() {
                         className={`toggle-option ${dossierTab === "interactions" ? "selected" : ""}`}
                         onClick={() => setDossierTab("interactions")}
                       >
-                        Dispatches ({dossierDetails.interactions?.length || 0})
+                        Sent Offers ({dossierDetails.interactions?.length || 0})
                       </button>
                     </div>
-                    <span className="panel-header-pill">HBase Real-Time</span>
+                    <span className="panel-header-pill">Live History</span>
                   </div>
 
                   <div style={{ maxHeight: "170px", overflowY: "auto", fontSize: "12px", border: "1px solid var(--border-color)", borderRadius: "8px", padding: "6px 10px", background: "var(--card-bg)" }}>
@@ -791,7 +791,7 @@ export default function CustomersPage() {
                           </div>
                         ))
                       ) : (
-                        <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>No invoiced orders recorded in crm_orders.</p>
+                        <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>No completed orders found for this customer.</p>
                       )
                     )}
 
@@ -809,7 +809,7 @@ export default function CustomersPage() {
                           </div>
                         ))
                       ) : (
-                        <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>Zero cancellation/return friction events on this account.</p>
+                        <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>No cancelled or returned orders for this customer.</p>
                       )
                     )}
 
@@ -818,7 +818,7 @@ export default function CustomersPage() {
                         dossierDetails.interactions.slice(0, 15).map((it, idx) => (
                           <div key={`${it.rowKey}-${idx}`} style={{ padding: "6px 0", borderBottom: "1px dashed var(--border-color)", display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
                             <span style={{ color: "var(--accent)", fontWeight: "600" }}>
-                              {it.type} ({it.campaign || it.channel || "Dispatch"})
+                              {it.campaign || "Offer"} · {it.channel || "Email"}
                             </span>
                             <span style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
                               {it.formattedDate || it.timestamp}
@@ -826,7 +826,7 @@ export default function CustomersPage() {
                           </div>
                         ))
                       ) : (
-                        <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>No manual campaign dispatches logged yet for this account.</p>
+                        <p style={{ margin: "6px 0", color: "var(--text-muted)" }}>No offers or vouchers sent yet to this customer.</p>
                       )
                     )}
                   </div>

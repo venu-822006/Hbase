@@ -89,10 +89,10 @@ export default function SuppliersPage() {
     setStockCode(firstSku);
     setQuantity(defaultAction === "CAPA_NOTICE" ? 100 : 500);
     setEstimatedValue(defaultAction === "CAPA_NOTICE" ? 4500 : 18500);
-    setNotes(
+      setNotes(
       defaultAction === "CAPA_NOTICE"
-        ? `Defect quality audit escalated for high-return SKU ${firstSku}`
-        : `Scheduled inventory replenishment PO for ${v.category}`
+        ? `Quality review requested for high-return product ${firstSku}`
+        : `Scheduled restock order for ${v.category}`
     );
   };
 
@@ -110,12 +110,12 @@ export default function SuppliersPage() {
         notes,
       });
       setNotice(
-        `${res.actionType === "CAPA_NOTICE" ? "CAPA Escalation" : "Purchase Order"} committed to HBase srm_vendor_po (RowKey: ${res.rowKey})`
+        `${res.actionType === "CAPA_NOTICE" ? "Quality Review Notice sent" : "Restock Order submitted"} and saved! (Ref: ${res.rowKey})`
       );
       setSelectedVendor(null);
       await loadData();
     } catch {
-      setNotice("Failed submitting supplier workflow action.");
+      setNotice("Failed submitting supplier request.");
     } finally {
       setSubmitting(false);
       setTimeout(() => setNotice(""), 5000);
@@ -134,17 +134,17 @@ export default function SuppliersPage() {
       {/* Header */}
       <div className="panel-card-header" style={{ marginBottom: "22px" }}>
         <div>
-          <span className="eyebrow-badge">APEX SRM · SUPPLIER &amp; PROCUREMENT SUITE</span>
+          <span className="eyebrow-badge">APEX COMMERCE · SUPPLIERS &amp; PURCHASING</span>
           <h1 className="hero-heading" style={{ fontSize: "28px", marginTop: "4px" }}>
-            Vendor Scorecards &amp; <em>Procurement SRM</em>
+            Supplier Scorecards &amp; <em>Restock Orders</em>
           </h1>
           <p className="hero-paragraph" style={{ marginBottom: 0 }}>
-            Real-time supplier quality scorecards, defective SKU return SLAs, and automated purchase orders aggregated across 4,723 catalog SKUs in HBase.
+            Track vendor product quality, return rates, and on-time ratings, and submit restock purchase orders or quality reviews across your full product catalog.
           </p>
         </div>
 
         <span className="badge-tag success" style={{ padding: "6px 14px" }}>
-          <Database size={13} /> HBase Table: srm_vendor_po Active
+          <Database size={13} /> Supplier Ledger Connected
         </span>
       </div>
 
@@ -160,7 +160,7 @@ export default function SuppliersPage() {
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-primary)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">STRATEGIC SUPPLIERS</span>
+            <span className="metric-box-title">ACTIVE SUPPLIERS</span>
             <div className="metric-box-icon" style={{ background: "var(--primary-light)", color: "var(--primary)" }}>
               <Factory size={18} />
             </div>
@@ -169,15 +169,15 @@ export default function SuppliersPage() {
             <AnimatedNumber value={summary?.vendorCount ?? 0} /> Partners
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code">{(summary?.totalSkusManaged ?? 0).toLocaleString()} Active SKUs</span>
-            <span className="footer-desc">100% mapped to catalog merchandise</span>
+            <span className="footer-code">{(summary?.totalSkusManaged ?? 0).toLocaleString()} Catalog Products</span>
+            <span className="footer-desc">Assigned across store categories</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-success)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">MANAGED SOURCING GMV</span>
+            <span className="metric-box-title">SUPPLIER SALES VOLUME</span>
             <div className="metric-box-icon" style={{ background: "var(--success-light)", color: "var(--success)" }}>
               <DollarSign size={18} />
             </div>
@@ -189,15 +189,15 @@ export default function SuppliersPage() {
             />
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code">Gross Wholesale + Retail</span>
-            <span className="footer-desc">Verified settled sales contribution</span>
+            <span className="footer-code">Wholesale &amp; Store Sales</span>
+            <span className="footer-desc">Confirmed customer sales contribution</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-purple)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">AVG VENDOR SLA COMPLIANCE</span>
+            <span className="metric-box-title">AVG QUALITY &amp; ON-TIME SCORE</span>
             <div className="metric-box-icon" style={{ background: "var(--purple-light)", color: "var(--purple)" }}>
               <ShieldCheck size={18} />
             </div>
@@ -210,16 +210,16 @@ export default function SuppliersPage() {
           </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--warning)" }}>
-              Avg Return Defect: {summary?.avgDefectRatePct ?? 0}%
+              Avg Product Return Defect: {summary?.avgDefectRatePct ?? 0}%
             </span>
-            <span className="footer-desc">Computed from SKU cancellation ratios</span>
+            <span className="footer-desc">Measured from customer return rates</span>
           </div>
         </div>
 
         <div className="metric-box">
           <div className="metric-accent-line" style={{ background: "var(--grad-amber)" }} />
           <div className="metric-box-header">
-            <span className="metric-box-title">HBASE PO &amp; CAPA ACTIONS</span>
+            <span className="metric-box-title">PURCHASE ORDERS &amp; REVIEWS</span>
             <div className="metric-box-icon" style={{ background: "var(--warning-light)", color: "var(--warning)" }}>
               <ClipboardCheck size={18} />
             </div>
@@ -228,8 +228,8 @@ export default function SuppliersPage() {
             <AnimatedNumber value={actionsLog.length} />
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code" style={{ color: "var(--success)" }}>Committed to srm_vendor_po</span>
-            <span className="footer-desc">Replenishment POs &amp; Defect Notices</span>
+            <span className="footer-code" style={{ color: "var(--success)" }}>Saved Supplier Activity</span>
+            <span className="footer-desc">Restock Orders &amp; Quality Notices</span>
           </div>
         </div>
       </section>
@@ -246,7 +246,7 @@ export default function SuppliersPage() {
           className={`toggle-option ${activeTab === "procurement_log" ? "selected" : ""}`}
           onClick={() => setActiveTab("procurement_log")}
         >
-          Live HBase PO &amp; CAPA Log ({actionsLog.length})
+          Order &amp; Quality History ({actionsLog.length})
         </button>
       </div>
 
@@ -255,10 +255,10 @@ export default function SuppliersPage() {
         <div className="panel-card" style={{ padding: 0, overflow: "hidden" }}>
           <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border-color)" }}>
             <h3 style={{ fontSize: "15px", fontWeight: "700", margin: 0 }}>
-              Enterprise Vendor Performance Matrix
+              Vendor Performance Scorecards
             </h3>
             <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-              Inspect defect exposure by category, issue replenishment POs, or escalate defective SKUs directly into HBase
+              Check product return rates by category, place restock orders, or send a quality review notice
             </span>
           </div>
 
@@ -269,14 +269,14 @@ export default function SuppliersPage() {
               <table className="enterprise-data-table">
                 <thead>
                   <tr>
-                    <th>Vendor ID</th>
-                    <th>Supplier Name &amp; HQ</th>
+                    <th>Supplier ID</th>
+                    <th>Supplier Name &amp; City</th>
                     <th>Category</th>
-                    <th>Owner</th>
-                    <th style={{ textAlign: "right" }}>SKUs</th>
-                    <th style={{ textAlign: "right" }}>Sourced GMV</th>
+                    <th>Contact</th>
+                    <th style={{ textAlign: "right" }}>Products</th>
+                    <th style={{ textAlign: "right" }}>Total Sales</th>
                     <th>Defect Rate</th>
-                    <th>SLA Grade</th>
+                    <th>Quality Rating</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -286,7 +286,7 @@ export default function SuppliersPage() {
                       <td><span className="code-identifier">{v.vendorId}</span></td>
                       <td style={{ whiteSpace: "normal", minWidth: "220px" }}>
                         <strong style={{ display: "block", color: "var(--text-main)" }}>{v.vendorName}</strong>
-                        <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>{v.hqLocation} · {v.leadTimeDays}d lead time</span>
+                        <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>{v.hqLocation} · {v.leadTimeDays}d shipping lead time</span>
                       </td>
                       <td><span className="badge-tag info">{v.category}</span></td>
                       <td>{v.vendorOwner}</td>
@@ -308,11 +308,11 @@ export default function SuppliersPage() {
                             }}
                           >
                             <PackageCheck size={11} />
-                            <span>Issue PO</span>
+                            <span>Place Order</span>
                           </button>
                           <button
                             className="icon-action-btn"
-                            title="Inspect Vendor SKUs & CAPA Risk"
+                            title="View Supplier Products & Quality Details"
                             onClick={(e) => {
                               e.stopPropagation();
                               openVendorDossier(v, "CAPA_NOTICE");
@@ -331,13 +331,13 @@ export default function SuppliersPage() {
         </div>
       )}
 
-      {/* TAB 2: Live HBase PO & CAPA Log */}
+      {/* TAB 2: Supplier Order & Quality History */}
       {activeTab === "procurement_log" && (
         <div className="panel-card" style={{ padding: 0, overflow: "hidden" }}>
           <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div>
-              <h3 style={{ fontSize: "15px", fontWeight: "700", margin: 0 }}>HBase Procurement &amp; CAPA Registry (srm_vendor_po)</h3>
-              <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>All vendor purchase orders and defect SLA escalations persisted natively in HBase</span>
+              <h3 style={{ fontSize: "15px", fontWeight: "700", margin: 0 }}>Supplier Purchase Orders &amp; Quality Notices</h3>
+              <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>All vendor restock orders and product quality reviews saved in supplier records</span>
             </div>
             <span className="badge-tag success">{actionsLog.length} Entries</span>
           </div>
@@ -346,12 +346,12 @@ export default function SuppliersPage() {
             <table className="enterprise-data-table">
               <thead>
                 <tr>
-                  <th>HBase RowKey</th>
+                  <th>Reference ID</th>
                   <th>Supplier</th>
-                  <th>Workflow Type</th>
-                  <th>SKU</th>
+                  <th>Request Type</th>
+                  <th>Product Code</th>
                   <th style={{ textAlign: "right" }}>Units</th>
-                  <th style={{ textAlign: "right" }}>Value</th>
+                  <th style={{ textAlign: "right" }}>Estimated Cost</th>
                   <th>Status</th>
                   <th>Created</th>
                 </tr>
@@ -360,7 +360,7 @@ export default function SuppliersPage() {
                 {actionsLog.length === 0 ? (
                   <tr>
                     <td colSpan={8} style={{ textAlign: "center", padding: "40px", color: "var(--text-muted)" }}>
-                      No PO or CAPA actions committed yet. Click any vendor row in Scorecards to issue a PO or Quality CAPA.
+                      No purchase orders or quality notices sent yet. Click any supplier in Scorecards to place an order or request a quality check.
                     </td>
                   </tr>
                 ) : (
@@ -370,13 +370,13 @@ export default function SuppliersPage() {
                       <td><strong>{act.vendorName}</strong></td>
                       <td>
                         <span className={`badge-tag ${act.actionType === "CAPA_NOTICE" ? "danger" : "info"}`}>
-                          {act.actionType}
+                          {act.actionType === "CAPA_NOTICE" ? "Quality Review" : "Restock Order"}
                         </span>
                       </td>
                       <td><span className="code-identifier">{act.stockCode}</span></td>
                       <td style={{ textAlign: "right" }}><span className="currency-num">{act.quantity}</span></td>
                       <td style={{ textAlign: "right" }}><span className="currency-num">{currFmt.format(act.estimatedValue)}</span></td>
-                      <td><span className="badge-tag success">{act.status}</span></td>
+                      <td><span className="badge-tag success">{act.status === "SLA_ESCALATED" ? "QUALITY FLAGGED" : "ORDER APPROVED"}</span></td>
                       <td style={{ fontSize: "11.5px", color: "var(--text-muted)" }}>{act.createdAt}</td>
                     </tr>
                   ))
@@ -387,26 +387,26 @@ export default function SuppliersPage() {
         </div>
       )}
 
-      {/* Vendor Dossier & Action Modal */}
+      {/* Supplier Details & Order Modal */}
       {selectedVendor && (
         <div className="dossier-overlay" onClick={() => setSelectedVendor(null)}>
           <div className="dossier-dialog" style={{ maxWidth: "780px" }} onClick={(e) => e.stopPropagation()}>
             <div className="dossier-header">
               <div>
-                <span className="eyebrow-badge">SUPPLIER 360 · {selectedVendor.vendorId}</span>
+                <span className="eyebrow-badge">SUPPLIER PROFILE · {selectedVendor.vendorId}</span>
                 <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px" }}>{selectedVendor.vendorName}</h2>
-                <p>{selectedVendor.category} · HQ: {selectedVendor.hqLocation} · Owner: <b>{selectedVendor.vendorOwner}</b></p>
+                <p>{selectedVendor.category} · City: {selectedVendor.hqLocation} · Contact: <b>{selectedVendor.vendorOwner}</b></p>
               </div>
               <button className="dossier-close-btn" onClick={() => setSelectedVendor(null)}>✕</button>
             </div>
 
             <div className="dossier-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))" }}>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Sourced GMV</span>
+                <span className="stat-sublabel">Total Sales</span>
                 <span className="stat-highlight" style={{ fontSize: "15px", color: "var(--success)" }}>{currFmt.format(selectedVendor.totalRevenue)}</span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">Units Fulfilled</span>
+                <span className="stat-sublabel">Units Delivered</span>
                 <span className="stat-highlight" style={{ fontSize: "15px" }}>{selectedVendor.unitsSold?.toLocaleString()}</span>
               </div>
               <div className="dossier-stat">
@@ -414,24 +414,24 @@ export default function SuppliersPage() {
                 <span className="stat-highlight" style={{ fontSize: "15px", color: "var(--danger)" }}>{selectedVendor.defectRatePct}%</span>
               </div>
               <div className="dossier-stat">
-                <span className="stat-sublabel">SLA Compliance</span>
+                <span className="stat-sublabel">On-Time &amp; Quality</span>
                 <span className="stat-highlight" style={{ fontSize: "15px", color: "var(--primary)" }}>{selectedVendor.slaCompliancePct}%</span>
               </div>
             </div>
 
-            {/* Top High-Return Risk SKUs for Quality CAPA */}
+            {/* Products with Highest Return Rates */}
             <div style={{ marginBottom: "16px" }}>
               <strong style={{ fontSize: "12px", color: "var(--text-main)", display: "flex", alignItems: "center", gap: "6px", marginBottom: "8px" }}>
                 <AlertTriangle size={14} color="var(--warning)" />
-                Highest Return-Friction SKUs Supplied by {selectedVendor.vendorId}
+                Items Supplied by {selectedVendor.vendorId} with Highest Return Rates
               </strong>
               <div className="table-responsive-container">
                 <table className="enterprise-data-table">
                   <thead>
                     <tr>
-                      <th>StockCode</th>
+                      <th>Product Code</th>
                       <th>Item Description</th>
-                      <th style={{ textAlign: "right" }}>Revenue</th>
+                      <th style={{ textAlign: "right" }}>Sales</th>
                       <th style={{ textAlign: "right" }}>Return Rate</th>
                       <th>Select</th>
                     </tr>
@@ -446,7 +446,7 @@ export default function SuppliersPage() {
                           {Math.round((sku.cancellationRate || 0) * 1000) / 10}%
                         </td>
                         <td>
-                          <button className="pagination-btn" onClick={() => setStockCode(sku.stockCode)}>Target SKU</button>
+                          <button className="pagination-btn" onClick={() => setStockCode(sku.stockCode)}>Select Item</button>
                         </td>
                       </tr>
                     ))}
@@ -455,27 +455,27 @@ export default function SuppliersPage() {
               </div>
             </div>
 
-            {/* Workflow Action Execution Form */}
+            {/* Restock Order or Quality Notice Form */}
             <div className="dossier-action-section">
               <div className="action-rule-header">
-                <strong>Execute Vendor Action (HBase: srm_vendor_po)</strong>
-                <span className="badge-tag info">Atomic Commit</span>
+                <strong>Send Restock Order or Quality Review Notice</strong>
+                <span className="badge-tag info">Saves Immediately</span>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "10px", marginBottom: "10px" }}>
                 <div>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block", marginBottom: "3px" }}>Action Type</span>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block", marginBottom: "3px" }}>Request Type</span>
                   <select
                     value={actionType}
                     onChange={(e) => setActionType(e.target.value)}
                     style={{ width: "100%", padding: "6px 8px", borderRadius: "6px", border: "1px solid var(--border-color)", backgroundColor: "var(--card-bg)", color: "var(--text-main)", fontSize: "12px" }}
                   >
-                    <option value="PURCHASE_ORDER">Replenishment Purchase Order</option>
-                    <option value="CAPA_NOTICE">Defect CAPA / Chargeback SLA</option>
+                    <option value="PURCHASE_ORDER">Restock Purchase Order</option>
+                    <option value="CAPA_NOTICE">Product Quality Review Notice</option>
                   </select>
                 </div>
                 <div>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block", marginBottom: "3px" }}>Target StockCode</span>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block", marginBottom: "3px" }}>Product Code</span>
                   <input
                     type="text"
                     value={stockCode}
@@ -484,7 +484,7 @@ export default function SuppliersPage() {
                   />
                 </div>
                 <div>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block", marginBottom: "3px" }}>Units / Est Value (₹)</span>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block", marginBottom: "3px" }}>Units / Est Cost (₹)</span>
                   <div style={{ display: "flex", gap: "4px" }}>
                     <input
                       type="number"
@@ -504,7 +504,7 @@ export default function SuppliersPage() {
 
               <input
                 type="text"
-                placeholder="Instructions or SLA terms..."
+                placeholder="Delivery instructions or quality review notes..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--border-color)", backgroundColor: "var(--card-bg)", color: "var(--text-main)", fontSize: "12px", marginBottom: "12px" }}
@@ -514,7 +514,7 @@ export default function SuppliersPage() {
                 <button className="secondary-button" onClick={() => setSelectedVendor(null)}>Cancel</button>
                 <button className="action-btn-primary" onClick={handleSubmitAction} disabled={submitting}>
                   <Send size={13} />
-                  <span>{submitting ? "Committing..." : "Commit to HBase srm_vendor_po"}</span>
+                  <span>{submitting ? "Submitting..." : "Submit to Supplier"}</span>
                 </button>
               </div>
             </div>
