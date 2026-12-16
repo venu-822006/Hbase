@@ -197,9 +197,9 @@ export default function WarehousePage() {
               <Layers size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{lineage?.totalDatasets || 8} Datasets</div>
+          <div className="metric-box-value">{lineage?.totalDatasets ?? 0} Datasets</div>
           <div className="metric-box-footer">
-            <span className="footer-code">{(lineage?.totalRecordsAcrossTiers || 1050550).toLocaleString()} indexed items</span>
+            <span className="footer-code">{(lineage?.totalRecordsAcrossTiers ?? 0).toLocaleString()} indexed items</span>
             <span className="footer-desc">Bronze · Silver · Gold lifecycle</span>
           </div>
         </div>

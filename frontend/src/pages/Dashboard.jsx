@@ -30,6 +30,7 @@ import {
 } from "recharts";
 import api from "../services/api";
 import AnimatedNumber from "../components/AnimatedNumber";
+import TableSkeleton from "../components/TableSkeleton";
 
 const numFmt = new Intl.NumberFormat("en-IN");
 const currFmt = new Intl.NumberFormat("en-IN", {
@@ -84,6 +85,7 @@ export default function Dashboard() {
   const [dossierTab, setDossierTab] = useState("orders");
   const [actionNotice, setActionNotice] = useState("");
   const [highRiskAccounts, setHighRiskAccounts] = useState([]);
+  const [riskLoading, setRiskLoading] = useState(true);
 
   useEffect(() => {
     const fetchSummary = async () => {
@@ -118,6 +120,8 @@ export default function Dashboard() {
         }
       } catch (e) {
         console.warn("Failed to load churn risk:", e);
+      } finally {
+        setRiskLoading(false);
       }
     };
     fetchRisk();
@@ -146,18 +150,15 @@ export default function Dashboard() {
     return () => { active = false; };
   }, [selectedCustomer]);
 
-  const customers = summary?.customers || 5721;
-  const orders = summary?.orders || 34191;
-  const revenue = summary?.totalRevenue || 15890904.72;
-  const highRisk = summary?.highChurnRiskCount || 2402;
-  const mlMetrics = summary?.mlMetrics || { auc: 0.778, r2: 0.274 };
+  const customers = summary?.customers ?? 0;
+  const orders = summary?.orders ?? 0;
+  const revenue = summary?.totalRevenue ?? 0;
+  const highRisk = summary?.highChurnRiskCount ?? 0;
+  const avgOrderVal = summary?.avgOrderValue ?? (orders > 0 ? revenue / orders : 0);
+  const mlMetrics = summary?.mlMetrics || { auc: 0, r2: 0 };
   const rawMonthly = summary?.monthlyRevenue || [];
-  const segmentData = summary?.segmentDistribution || [
-    { segment: "Low value", count: 1776, avgSpend: 330 },
-    { segment: "Regular", count: 1416, avgSpend: 639 },
-    { segment: "Loyal", count: 1634, avgSpend: 707 },
-    { segment: "Premium", count: 895, avgSpend: 4445 },
-  ];
+  const segmentData = summary?.segmentDistribution || [];
+  const maxSegSpend = Math.max(1, ...segmentData.map((s) => Number(s.avgSpend || 0)));
 
   // Calculate Cumulative Revenue immutably
   const chartData = rawMonthly.reduce((acc, item) => {
@@ -171,18 +172,7 @@ export default function Dashboard() {
     return acc;
   }, []);
 
-  const defaultHighRiskAccounts = [
-    { id: "C014095", country: "United Kingdom", seg: "Low value", risk: 89.2, clv: 420, recency: 382, orders: 1, campaign: "M002 Win-back 15% Off", campaignId: "M002" },
-    { id: "C013089", country: "United Kingdom", seg: "Low value", risk: 87.5, clv: 510, recency: 365, orders: 1, campaign: "M002 Win-back 15% Off", campaignId: "M002" },
-    { id: "C017841", country: "United Kingdom", seg: "Low value", risk: 84.1, clv: 380, recency: 341, orders: 2, campaign: "M002 Win-back 15% Off", campaignId: "M002" },
-    { id: "C012748", country: "United Kingdom", seg: "Regular", risk: 78.4, clv: 1420, recency: 290, orders: 4, campaign: "M002 Win-back 15% Off", campaignId: "M002" },
-    { id: "C015311", country: "United Kingdom", seg: "Regular", risk: 74.2, clv: 1850, recency: 245, orders: 3, campaign: "M002 Win-back 15% Off", campaignId: "M002" },
-    { id: "C014606", country: "United Kingdom", seg: "Low value", risk: 72.8, clv: 620, recency: 210, orders: 2, campaign: "M002 Win-back 15% Off", campaignId: "M002" },
-    { id: "C014347", country: "United Kingdom", seg: "Low value", risk: 71.4, clv: 480, recency: 198, orders: 1, campaign: "M002 Win-back 15% Off", campaignId: "M002" },
-    { id: "C016459", country: "United Kingdom", seg: "Low value", risk: 69.8, clv: 530, recency: 185, orders: 1, campaign: "M002 Win-back 15% Off", campaignId: "M002" },
-  ];
-
-  const displayAccounts = highRiskAccounts.length > 0 ? highRiskAccounts : defaultHighRiskAccounts;
+  const displayAccounts = highRiskAccounts;
 
   const handleTriggerCampaign = async (accId, camp, campId) => {
     const campaignId = campId || (camp?.includes("M004") ? "M004" : "M002");
@@ -241,7 +231,7 @@ export default function Dashboard() {
           <div className="command-subtitle">
             <span className="command-subtitle-tag">
               <Database size={13} color="var(--primary)" />
-              <b>5,721</b> Global Accounts
+              <b>{numFmt.format(customers)}</b> Dataset Accounts
             </span>
             <span className="command-subtitle-tag">
               <Zap size={13} color="var(--success)" />
@@ -249,7 +239,7 @@ export default function Dashboard() {
             </span>
             <span className="command-subtitle-tag">
               <Activity size={13} color="var(--accent)" />
-              <b>34,191</b> Settled Orders
+              <b>{numFmt.format(orders)}</b> Settled Orders
             </span>
             <span className="command-subtitle-tag">
               <ShieldCheck size={13} color="var(--warning)" />
@@ -326,7 +316,7 @@ export default function Dashboard() {
             <span className="footer-code">
               <b>{numFmt.format(orders)}</b> Settled Invoices
             </span>
-            <span className="footer-desc">₹465 average order value across 12 months</span>
+            <span className="footer-desc">₹{Math.round(avgOrderVal)} average order value across dataset</span>
           </div>
         </div>
 
@@ -344,7 +334,7 @@ export default function Dashboard() {
           </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--danger)" }}>
-              <AlertTriangle size={13} /> 42.0% At-Risk Accounts (p &ge; 0.60)
+              <AlertTriangle size={13} /> {customers > 0 ? ((highRisk / customers) * 100).toFixed(1) : "0.0"}% At-Risk Accounts (p &ge; 0.60)
             </span>
             <span className="footer-desc">Queued for automated retention vouchers</span>
           </div>
@@ -360,7 +350,7 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="metric-box-value" style={{ color: "var(--purple)" }}>
-            <AnimatedNumber value={mlMetrics.auc} formatter={(v) => v.toFixed(3)} />{" "}
+            <AnimatedNumber value={mlMetrics.auc || 0} formatter={(v) => v.toFixed(3)} />{" "}
             <span style={{ fontSize: "16px", fontWeight: "600", color: "var(--text-muted)" }}>ROC-AUC</span>
           </div>
           <div className="metric-box-footer">
@@ -508,7 +498,7 @@ export default function Dashboard() {
             <h3>Portfolio Value Density by Customer Tier</h3>
             <p>Average transaction spend and account distribution across behavioral clusters</p>
           </div>
-          <span className="panel-header-pill">5,721 Active Accounts</span>
+          <span className="panel-header-pill">{numFmt.format(customers)} Active Accounts</span>
         </div>
 
         <div className="segment-tier-grid">
@@ -525,14 +515,14 @@ export default function Dashboard() {
                   {seg.segment} Tier
                 </span>
                 <span className="tier-count">
-                  {numFmt.format(seg.count)} ({((seg.count / customers) * 100).toFixed(1)}%)
+                  {numFmt.format(seg.count)} ({customers > 0 ? ((seg.count / customers) * 100).toFixed(1) : "0.0"}%)
                 </span>
               </div>
 
               <div className="tier-financial-row">
                 <span className="tier-label">Avg Projected Spend:</span>
                 <span className="tier-value">
-                  ₹{numFmt.format(seg.avgSpend || (seg.segment === "Premium" ? 4445 : seg.segment === "Loyal" ? 707 : seg.segment === "Regular" ? 639 : 330))}
+                  ₹{numFmt.format(seg.avgSpend || 0)}
                 </span>
               </div>
 
@@ -540,7 +530,7 @@ export default function Dashboard() {
                 <div
                   className="spend-bar-fill"
                   style={{
-                    width: `${Math.min(100, ((seg.avgSpend || 500) / 4445) * 100)}%`,
+                    width: `${Math.min(100, ((seg.avgSpend || 0) / maxSegSpend) * 100)}%`,
                     backgroundColor: SEGMENT_COLORS[seg.segment] || "var(--primary)",
                   }}
                 />
@@ -561,15 +551,18 @@ export default function Dashboard() {
           <div style={{ display: "flex", gap: "8px" }}>
             <button className="secondary-button" onClick={() => navigate("/customers")}>
               <Users size={14} />
-              <span>Full Directory (5,721)</span>
+              <span>Full Directory ({numFmt.format(customers)})</span>
             </button>
             <button className="action-btn-primary" onClick={() => navigate("/campaigns")}>
               <Send size={14} />
-              <span>View Offers (3,894)</span>
+              <span>View Offers</span>
             </button>
           </div>
         </div>
 
+        {riskLoading ? (
+          <TableSkeleton rows={6} columns={8} />
+        ) : (
         <div className="table-responsive-container">
           <table className="enterprise-data-table">
             <thead>
@@ -641,6 +634,7 @@ export default function Dashboard() {
             </tbody>
           </table>
         </div>
+        )}
       </section>
 
       {/* Customer 360 Dossier Modal */}

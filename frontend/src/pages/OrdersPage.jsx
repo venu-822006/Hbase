@@ -118,7 +118,7 @@ export default function OrdersPage() {
             Invoiced Orders &amp; <em>GMV Settlement</em>
           </h1>
           <p className="hero-paragraph" style={{ marginBottom: 0 }}>
-            {(stats?.totalOrders || 34191).toLocaleString()} verified retail invoices totaling {compactCurr.format(stats?.totalVolume || 15890904.72)} settled across global wholesale &amp; retail accounts.
+            {(stats?.totalOrders ?? 0).toLocaleString()} verified retail invoices totaling {compactCurr.format(stats?.totalVolume ?? 0)} settled across global wholesale &amp; retail accounts.
           </p>
         </div>
 
@@ -138,7 +138,7 @@ export default function OrdersPage() {
               <ShoppingBag size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{(stats?.totalOrders || 34191).toLocaleString()}</div>
+          <div className="metric-box-value">{(stats?.totalOrders ?? 0).toLocaleString()}</div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--success)" }}>100% Ingested</span>
             <span className="footer-desc">Indexed in HBase crm_orders</span>
@@ -153,9 +153,9 @@ export default function OrdersPage() {
               <DollarSign size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{compactCurr.format(stats?.totalVolume || 15890904.72)}</div>
+          <div className="metric-box-value">{compactCurr.format(stats?.totalVolume ?? 0)}</div>
           <div className="metric-box-footer">
-            <span className="footer-code">{currFmt.format(stats?.totalVolume || 15890904.72)}</span>
+            <span className="footer-code">{currFmt.format(stats?.totalVolume ?? 0)}</span>
             <span className="footer-desc">Verified settled invoice volume</span>
           </div>
         </div>
@@ -168,7 +168,7 @@ export default function OrdersPage() {
               <TrendingUp size={18} />
             </div>
           </div>
-          <div className="metric-box-value">₹{(stats?.avgOrderValue || 464.77).toFixed(2)}</div>
+          <div className="metric-box-value">₹{(stats?.avgOrderValue ?? 0).toFixed(2)}</div>
           <div className="metric-box-footer">
             <span className="footer-code">Per Settled Invoice</span>
             <span className="footer-desc">Portfolio basket benchmark</span>
@@ -183,9 +183,9 @@ export default function OrdersPage() {
               <Layers size={18} />
             </div>
           </div>
-          <div className="metric-box-value">{((stats?.totalItems || 9829204) / 1000000).toFixed(2)}M</div>
+          <div className="metric-box-value">{((stats?.totalItems ?? 0) / 1000000).toFixed(2)}M</div>
           <div className="metric-box-footer">
-            <span className="footer-code">{(stats?.totalItems || 9829204).toLocaleString()} units</span>
+            <span className="footer-code">{(stats?.totalItems ?? 0).toLocaleString()} units</span>
             <span className="footer-desc">Verified positive line items</span>
           </div>
         </div>

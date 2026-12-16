@@ -65,8 +65,8 @@ export default function Layout() {
             <span>Apache HBase 2.5 · Hadoop HDFS · Spark MLlib</span>
           </div>
           <div className="footer-right">
-            <span className="footer-status-tag">7 HBase Tables · 5,721 Accounts</span>
-            <span className="footer-status-tag">7 Suppliers · 7,517 RMA Cases</span>
+            <span className="footer-status-tag">HBase Live Store · Dataset Active</span>
+            <span className="footer-status-tag">CRM &amp; SRM Telemetry</span>
           </div>
         </footer>
       </div>

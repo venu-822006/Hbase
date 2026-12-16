@@ -165,7 +165,7 @@ export default function SegmentationPage() {
       `- Behavioral Segment: ${report.segment}`,
       `- Assigned Retention Playbook: ${report.campaign}`,
       "",
-      "## 3. PORTFOLIO BENCHMARKS (VS 5,721 REAL ACCOUNTS)",
+      "## 3. PORTFOLIO BENCHMARKS (VS LIVE DATASET ACCOUNTS)",
       `- Spend Percentile: ${bm.spendPercentile ?? "-"}th percentile`,
       `- Churn Risk Percentile: ${bm.riskPercentile ?? "-"}th percentile`,
       `- Segment Peer Avg Spend (${bm.segmentName || report.segment}): ₹${bm.segmentAvgSpend ?? "-"}`,
@@ -224,7 +224,7 @@ export default function SegmentationPage() {
             Predictive Account Studio &amp; <em>Diagnostic Reports</em>
           </h1>
           <p className="hero-paragraph" style={{ marginBottom: 0 }}>
-            Inspect real Spark MLlib feature attributions, run counterfactual scenarios, benchmark against 5,721 accounts, and export executive diagnostic reports.
+            Inspect real Spark MLlib feature attributions, run counterfactual scenarios, benchmark against the live dataset portfolio, and export executive diagnostic reports.
           </p>
         </div>
 
@@ -409,7 +409,7 @@ export default function SegmentationPage() {
                     <span className="stat-highlight">{report?.segment || "-"}</span>
                   </div>
                   <div className="dossier-stat">
-                    <span className="stat-sublabel">Spend Rank (5,721 Accts)</span>
+                    <span className="stat-sublabel">Spend Rank (Portfolio)</span>
                     <span className="stat-highlight" style={{ fontSize: "15px" }}>
                       {report?.benchmarks?.spendPercentile ?? "-"}th Pct
                     </span>
@@ -613,7 +613,7 @@ export default function SegmentationPage() {
           <div className="panel-card-header">
             <div>
               <h3>Decision Threshold &amp; Real Portfolio Cutoff Calibration</h3>
-              <p>Evaluate how shifting the churn alert threshold impacts real flagged accounts across all 5,721 Apex profiles and 180-day holdout accuracy</p>
+              <p>Evaluate how shifting the churn alert threshold impacts real flagged accounts across the active dataset portfolio and holdout accuracy</p>
             </div>
             <span className="panel-header-pill">Live Portfolio Calibration</span>
           </div>
@@ -646,7 +646,7 @@ export default function SegmentationPage() {
                     {thresholdEval.flaggedAccounts?.toLocaleString()}
                   </div>
                   <div className="metric-box-footer">
-                    <span className="footer-code">{thresholdEval.flaggedPct}% of 5,721 portfolio</span>
+                    <span className="footer-code">{thresholdEval.flaggedPct}% of {(mlOverview?.customersScored ?? 0).toLocaleString()} portfolio</span>
                     <span className="footer-desc">Eligible for retention outreach</span>
                   </div>
                 </div>
@@ -715,10 +715,10 @@ export default function SegmentationPage() {
                   <Award size={18} />
                 </div>
               </div>
-              <div className="metric-box-value">{mlOverview?.auc || 0.778}</div>
+              <div className="metric-box-value">{mlOverview?.auc ?? "-"}</div>
               <div className="metric-box-footer">
                 <span className="footer-code">Logistic Regression</span>
-                <span className="footer-desc">Cutoff split: {mlOverview?.cutoffDate || "2011-05-18"}</span>
+                <span className="footer-desc">Cutoff split: {mlOverview?.cutoffDate ?? "-"}</span>
               </div>
             </div>
 
@@ -730,7 +730,7 @@ export default function SegmentationPage() {
                   <BarChart3 size={18} />
                 </div>
               </div>
-              <div className="metric-box-value">{mlOverview?.r2 || 0.274}</div>
+              <div className="metric-box-value">{mlOverview?.r2 ?? "-"}</div>
               <div className="metric-box-footer">
                 <span className="footer-code">Linear Regression</span>
                 <span className="footer-desc">Standardized log-RFM features</span>
@@ -742,7 +742,7 @@ export default function SegmentationPage() {
               <div className="metric-box-header">
                 <span className="metric-box-title">PROFILED PORTFOLIO</span>
               </div>
-              <div className="metric-box-value">{(mlOverview?.customersScored || 5721).toLocaleString()}</div>
+              <div className="metric-box-value">{(mlOverview?.customersScored ?? 0).toLocaleString()}</div>
               <div className="metric-box-footer">
                 <span className="footer-code" style={{ color: "var(--success)" }}>100% Scored in HBase</span>
                 <span className="footer-desc">Zero lookahead data leakage</span>
@@ -755,7 +755,7 @@ export default function SegmentationPage() {
             <div className="panel-card-header">
               <div>
                 <h3>K-Means Behavioral Tier Statistics (Real Data)</h3>
-                <p>Live averages aggregated across all 5,721 Apex Global Retail customer profiles</p>
+                <p>Live averages aggregated across all {(mlOverview?.customersScored ?? 0).toLocaleString()} dataset customer profiles</p>
               </div>
               <span className="panel-header-pill">4 Clusters</span>
             </div>

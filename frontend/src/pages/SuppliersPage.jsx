@@ -166,10 +166,10 @@ export default function SuppliersPage() {
             </div>
           </div>
           <div className="metric-box-value">
-            <AnimatedNumber value={summary?.vendorCount || 7} /> Partners
+            <AnimatedNumber value={summary?.vendorCount ?? 0} /> Partners
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code">{(summary?.totalSkusManaged || 4723).toLocaleString()} Active SKUs</span>
+            <span className="footer-code">{(summary?.totalSkusManaged ?? 0).toLocaleString()} Active SKUs</span>
             <span className="footer-desc">100% mapped to catalog merchandise</span>
           </div>
         </div>
@@ -184,7 +184,7 @@ export default function SuppliersPage() {
           </div>
           <div className="metric-box-value">
             <AnimatedNumber
-              value={summary?.totalVendorRevenue || 19426261}
+              value={summary?.totalVendorRevenue ?? 0}
               formatter={(v) => compactCurr.format(v)}
             />
           </div>
@@ -204,13 +204,13 @@ export default function SuppliersPage() {
           </div>
           <div className="metric-box-value">
             <AnimatedNumber
-              value={summary?.avgSlaCompliancePct || 97.1}
+              value={summary?.avgSlaCompliancePct ?? 0}
               formatter={(v) => `${v.toFixed(1)}%`}
             />
           </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--warning)" }}>
-              Avg Return Defect: {summary?.avgDefectRatePct || 2.05}%
+              Avg Return Defect: {summary?.avgDefectRatePct ?? 0}%
             </span>
             <span className="footer-desc">Computed from SKU cancellation ratios</span>
           </div>

@@ -150,7 +150,7 @@ export default function ProductsPage() {
             </div>
           </div>
           <div className="metric-box-value">
-            <AnimatedNumber value={summary ? summary.totalSkus : 4723} />
+            <AnimatedNumber value={summary?.totalSkus ?? 0} />
           </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--success)" }}>100% SKU Coverage</span>
@@ -168,7 +168,7 @@ export default function ProductsPage() {
           </div>
           <div className="metric-box-value">
             <AnimatedNumber
-              value={summary ? summary.totalRevenue : 19426261}
+              value={summary?.totalRevenue ?? 0}
               formatter={(v) => `₹${numFmt.format(v)}`}
             />
           </div>
@@ -188,13 +188,13 @@ export default function ProductsPage() {
           </div>
           <div className="metric-box-value">
             <AnimatedNumber
-              value={summary ? summary.totalUnitsSold : 10665012}
+              value={summary?.totalUnitsSold ?? 0}
               formatter={(v) => numFmt.format(v)}
             />
           </div>
           <div className="metric-box-footer">
             <span className="footer-code" style={{ color: "var(--warning)" }}>
-              {summary ? numFmt.format(summary.totalUnitsCancelled) : "895K"} returned units
+              {numFmt.format(summary?.totalUnitsCancelled ?? 0)} returned units
             </span>
             <span className="footer-desc">Return rate computed per SKU</span>
           </div>
@@ -209,10 +209,10 @@ export default function ProductsPage() {
             </div>
           </div>
           <div className="metric-box-value">
-            {summary ? `₹${summary.avgPrice}` : "₹8.65"}
+            ₹{(summary?.avgPrice ?? 0).toFixed(2)}
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code">Top Category: {summary?.topCategory || "General Merch"}</span>
+            <span className="footer-code">Top Category: {summary?.topCategory || "—"}</span>
             <span className="footer-desc">Weighted SKU catalog baseline</span>
           </div>
         </div>

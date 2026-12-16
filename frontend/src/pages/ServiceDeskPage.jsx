@@ -163,7 +163,7 @@ export default function ServiceDeskPage() {
             </div>
           </div>
           <div className="metric-box-value">
-            <AnimatedNumber value={summary?.totalRmaEvents || 7517} />
+            <AnimatedNumber value={summary?.totalRmaEvents ?? 0} />
           </div>
           <div className="metric-box-footer">
             <span className="footer-code">Joined with ML Churn Risk</span>

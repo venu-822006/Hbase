@@ -19,16 +19,13 @@ import {
   Factory,
   Headset,
 } from "lucide-react";
+import api from "../services/api";
 
-const TOP_ACCOUNTS = [
-  { id: "C014095", country: "United Kingdom", seg: "Loyal", risk: "28%", clv: "₹2,640" },
-  { id: "C014911", country: "United Kingdom", seg: "Premium", risk: "12%", clv: "₹7,810" },
-  { id: "C012748", country: "United Kingdom", seg: "Regular", risk: "45%", clv: "₹1,420" },
-  { id: "C017841", country: "United Kingdom", seg: "Low value", risk: "84%", clv: "₹380" },
-  { id: "C013089", country: "United Kingdom", seg: "Loyal", risk: "19%", clv: "₹3,920" },
-  { id: "C012415", country: "Australia", seg: "Premium", risk: "8%", clv: "₹8,450" },
-  { id: "C014646", country: "Netherlands", seg: "Premium", risk: "6%", clv: "₹12,800" },
-];
+const currFmt = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 0,
+});
 
 export default function CommandPalette({ isOpen, onClose, theme, setTheme }) {
   if (!isOpen) return null;
@@ -38,6 +35,7 @@ export default function CommandPalette({ isOpen, onClose, theme, setTheme }) {
 function CommandPaletteDialog({ onClose, theme, setTheme }) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [datasetAccounts, setDatasetAccounts] = useState([]);
   const inputRef = useRef(null);
   const navigate = useNavigate();
 
@@ -45,6 +43,26 @@ function CommandPaletteDialog({ onClose, theme, setTheme }) {
     const timer = setTimeout(() => inputRef.current?.focus(), 40);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const delay = query ? 120 : 0;
+    const timer = setTimeout(async () => {
+      const res = await api.getCustomers({
+        page: 0,
+        size: 6,
+        search: query,
+        sortBy: "spend",
+      });
+      if (active && Array.isArray(res?.content)) {
+        setDatasetAccounts(res.content);
+      }
+    }, delay);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
   const allResults = useMemo(() => {
     const defaultActions = [
@@ -60,7 +78,7 @@ function CommandPaletteDialog({ onClose, theme, setTheme }) {
         id: "nav-cust",
         category: "Navigation",
         title: "Customer Directory 360",
-        sub: "Explore all 5,721 customer profiles, RFM tiers & risk scores",
+        sub: "Explore dataset customer profiles, RFM tiers & risk scores",
         icon: Users,
         action: () => navigate("/customers"),
       },
@@ -84,7 +102,7 @@ function CommandPaletteDialog({ onClose, theme, setTheme }) {
         id: "nav-prod",
         category: "Navigation",
         title: "Products & Merchandise Catalog",
-        sub: "Explore all 4,723 retail SKUs, units sold, revenue, and return rate",
+        sub: "Explore retail SKUs, units sold, revenue, and return rate",
         icon: Package,
         action: () => navigate("/products"),
       },
@@ -92,7 +110,7 @@ function CommandPaletteDialog({ onClose, theme, setTheme }) {
         id: "nav-suppliers",
         category: "Navigation",
         title: "Vendor Scorecards SRM",
-        sub: "7 Category Suppliers, SLA Compliance, PO Approvals & CAPA Audits",
+        sub: "Category Suppliers, SLA Compliance, PO Approvals & CAPA Audits",
         icon: Factory,
         action: () => navigate("/suppliers"),
       },
@@ -100,7 +118,7 @@ function CommandPaletteDialog({ onClose, theme, setTheme }) {
         id: "nav-service-desk",
         category: "Navigation",
         title: "Service & RMA Resolution Desk",
-        sub: "Triage 7,517 return & cancellation cases linked to ML churn risk",
+        sub: "Triage return & cancellation cases linked to ML churn risk",
         icon: Headset,
         action: () => navigate("/service-desk"),
       },
@@ -116,7 +134,7 @@ function CommandPaletteDialog({ onClose, theme, setTheme }) {
         id: "nav-orders",
         category: "Navigation",
         title: "Transaction Explorer",
-        sub: "Inspect 34,191 invoiced sales orders and basket statistics",
+        sub: "Inspect invoiced sales orders and basket statistics",
         icon: ShoppingBag,
         action: () => navigate("/orders"),
       },
@@ -124,15 +142,15 @@ function CommandPaletteDialog({ onClose, theme, setTheme }) {
         id: "nav-returns",
         category: "Navigation",
         title: "Risk Signals & Returns",
-        sub: "7,517 isolated return signals and churn correlations",
+        sub: "Isolated return signals and churn correlations",
         icon: RotateCcw,
         action: () => navigate("/cancellations"),
       },
       {
         id: "act-risk",
         category: "Quick Actions",
-        title: "Filter High Churn Risk Accounts (>70%)",
-        sub: "Jump directly to the 2,402 accounts requiring immediate intervention",
+        title: "Filter High Churn Risk Accounts (>60%)",
+        sub: "Jump directly to accounts requiring immediate intervention",
         icon: Flame,
         badge: "High Priority",
         action: () => navigate("/customers?filter=high_risk"),
@@ -140,8 +158,8 @@ function CommandPaletteDialog({ onClose, theme, setTheme }) {
       {
         id: "act-vip",
         category: "Quick Actions",
-        title: "Explore Premium & Loyal VIPs",
-        sub: "View high-net-worth accounts contributing top 40% of revenue",
+        title: "Explore Loyal & VIP Accounts",
+        sub: "View high-value accounts from the retail dataset",
         icon: Sparkles,
         badge: "Loyalty",
         action: () => navigate("/customers?filter=vip"),
@@ -164,23 +182,18 @@ function CommandPaletteDialog({ onClose, theme, setTheme }) {
         item.category.toLowerCase().includes(q)
     );
 
-    const matchedAccounts = TOP_ACCOUNTS.filter(
-      (acc) =>
-        acc.id.toLowerCase().includes(q) ||
-        acc.country.toLowerCase().includes(q) ||
-        acc.seg.toLowerCase().includes(q)
-    ).map((acc) => ({
-      id: `acc-${acc.id}`,
+    const matchedAccounts = datasetAccounts.map((acc) => ({
+      id: `acc-${acc.customer_id}`,
       category: "Customer Accounts",
-      title: `${acc.id} · ${acc.country}`,
-      sub: `${acc.seg} Tier · Churn Risk: ${acc.risk} · Projected CLV: ${acc.clv}`,
+      title: `${acc.customer_id} · ${acc.country}`,
+      sub: `${acc.segment} Tier · Churn Risk: ${Math.round((acc.churn_prob || 0) * 100)}% · Forecast CLV: ${currFmt.format(acc.clv_pred || 0)}`,
       icon: Users,
-      badge: acc.seg,
-      action: () => navigate(`/customers?search=${acc.id}`),
+      badge: acc.segment,
+      action: () => navigate(`/customers?search=${acc.customer_id}`),
     }));
 
     return [...filteredActions, ...matchedAccounts];
-  }, [query, theme, setTheme, navigate]);
+  }, [query, theme, setTheme, navigate, datasetAccounts]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -215,7 +228,7 @@ function CommandPaletteDialog({ onClose, theme, setTheme }) {
             ref={inputRef}
             type="text"
             className="palette-search-input"
-            placeholder="Type a command, customer ID (e.g. C014095), or navigate..."
+            placeholder="Search real customer IDs, countries, vendors, or commands..."
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);

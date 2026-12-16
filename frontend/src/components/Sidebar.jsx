@@ -20,7 +20,7 @@ const navSections = [
     label: "REVENUE & CRM",
     items: [
       { name: "Executive 360", path: "/", icon: LayoutDashboard, badge: "Live" },
-      { name: "Account Directory", path: "/customers", icon: Users, badge: "5,721" },
+      { name: "Account Directory", path: "/customers", icon: Users, badge: "CRM" },
       { name: "Voucher & Campaigns", path: "/campaigns", icon: Megaphone, badge: "ROI" },
       { name: "Predictive Studio", path: "/segmentation", icon: BrainCircuit, badge: "ML" },
     ],
@@ -28,17 +28,17 @@ const navSections = [
   {
     label: "SUPPLY CHAIN & SRM",
     items: [
-      { name: "Vendor Scorecards", path: "/suppliers", icon: Factory, badge: "7" },
-      { name: "Service & RMA Desk", path: "/service-desk", icon: Headset, badge: "7.5K" },
-      { name: "Merchandise SKUs", path: "/products", icon: Package, badge: "4.7K" },
-      { name: "Invoiced Orders", path: "/orders", icon: ShoppingBag, badge: "34.2K" },
+      { name: "Vendor Scorecards", path: "/suppliers", icon: Factory, badge: "SRM" },
+      { name: "Service & RMA Desk", path: "/service-desk", icon: Headset, badge: "RMA" },
+      { name: "Merchandise SKUs", path: "/products", icon: Package, badge: "SKU" },
+      { name: "Invoiced Orders", path: "/orders", icon: ShoppingBag, badge: "ERP" },
     ],
   },
   {
     label: "DATA OPS & TELEMETRY",
     items: [
-      { name: "Returns Analytics", path: "/cancellations", icon: RotateCcw, badge: "18%" },
-      { name: "Lakehouse Explorer", path: "/warehouse", icon: Layers, badge: "Live" },
+      { name: "Returns Analytics", path: "/cancellations", icon: RotateCcw, badge: "RET" },
+      { name: "Lakehouse Explorer", path: "/warehouse", icon: Layers, badge: "HBase" },
     ],
   },
 ];

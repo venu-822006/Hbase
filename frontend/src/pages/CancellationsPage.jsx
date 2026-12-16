@@ -105,7 +105,7 @@ export default function CancellationsPage() {
             Returns &amp; <em>Cancellation Analytics</em>
           </h1>
           <p className="hero-paragraph" style={{ marginBottom: 0 }}>
-            {(stats?.totalCancellations || 7517).toLocaleString()} customer return signals and cancellation events analyzed to model early churn risk indicators.
+            {(stats?.totalCancellations ?? 0).toLocaleString()} customer return signals and cancellation events analyzed to model early churn risk indicators.
           </p>
         </div>
 
@@ -126,7 +126,7 @@ export default function CancellationsPage() {
             </div>
           </div>
           <div className="metric-box-value" style={{ color: "var(--danger)" }}>
-            {(stats?.totalCancellations || 7517).toLocaleString()}
+            {(stats?.totalCancellations ?? 0).toLocaleString()}
           </div>
           <div className="metric-box-footer">
             <span className="footer-code">Indexed in crm_cancellations</span>
@@ -143,11 +143,11 @@ export default function CancellationsPage() {
             </div>
           </div>
           <div className="metric-box-value">
-            {currFmt.format(stats?.totalRefunded || 893753.3)}
+            {currFmt.format(stats?.totalRefunded ?? 0)}
           </div>
           <div className="metric-box-footer">
-            <span className="footer-code">{stats?.returnRatePercentage || 18.02}% Event Ratio</span>
-            <span className="footer-desc">Returns vs 34,191 completed invoices</span>
+            <span className="footer-code">{stats?.returnRatePercentage ?? 0}% Event Ratio</span>
+            <span className="footer-desc">Returns vs completed invoices</span>
           </div>
         </div>
 

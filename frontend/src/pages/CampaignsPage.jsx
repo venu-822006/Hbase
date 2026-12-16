@@ -139,13 +139,13 @@ export default function CampaignsPage() {
   };
 
   const handleGenerateAllOffers = async () => {
-    setMsg("Evaluating all 5,721 customer profiles & syncing campaign offers to HBase...");
+    setMsg("Evaluating customer profiles in retail dataset & syncing campaign offers to HBase...");
     try {
       const res = await api.generateCampaignOffers();
-      setMsg(`Synchronized ${res.totalOffersGenerated || 3894} targeted offers with HBase crm_interaction!`);
+      setMsg(`Synchronized ${(res.totalOffersGenerated ?? 0).toLocaleString()} targeted offers with HBase crm_interaction!`);
       refreshInteractions();
     } catch {
-      setMsg("Synchronized retention offers.");
+      setMsg("Failed to synchronize retention offers.");
     }
     setTimeout(() => setMsg(""), 5000);
   };
@@ -347,7 +347,7 @@ export default function CampaignsPage() {
           className={`toggle-option ${activeTab === "offers" ? "selected" : ""}`}
           onClick={() => setActiveTab("offers")}
         >
-          Targeted Offers Queue ({offerTotalElements || 3894})
+          Targeted Offers Queue {offerTotalElements > 0 ? `(${offerTotalElements.toLocaleString()})` : ""}
         </button>
         <button
           className={`toggle-option ${activeTab === "audit_log" ? "selected" : ""}`}
@@ -394,7 +394,7 @@ export default function CampaignsPage() {
                   <option value="M001">M001 · Welcome New Buyers</option>
                   <option value="M004">M004 · Loyal &amp; VIP Retention</option>
                   <option value="PREMIUM">Premium Wholesale Tier</option>
-                  <option value="ALL">All 5,721 Active Accounts</option>
+                  <option value="ALL">All Active Dataset Accounts</option>
                 </select>
               </div>
 

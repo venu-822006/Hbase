@@ -96,38 +96,6 @@ public class SrmService {
             }
         }
         }
-
-        // Seed starter corporate SRM workflow items if tables start fresh so PO/CAPA & Resolved SLA views are populated
-        if (vendorActionsLog.isEmpty()) {
-            submitVendorAction(Map.of(
-                    "vendorId", "VND-101",
-                    "vendorName", "Lumina Decor & Lighting Ltd.",
-                    "actionType", "PURCHASE_ORDER",
-                    "stockCode", "85123A",
-                    "quantity", 1200,
-                    "estimatedValue", 24000,
-                    "notes", "Standard safety-stock replenishment (7d lead-time SLA)"
-            ));
-            submitVendorAction(Map.of(
-                    "vendorId", "VND-107",
-                    "vendorName", "Summit General Merchandise Supply",
-                    "actionType", "CAPA_NOTICE",
-                    "stockCode", "M",
-                    "quantity", 250,
-                    "estimatedValue", 9400,
-                    "notes", "Automated defect CAPA review for manual adjustment returns"
-            ));
-        }
-        if (ticketOverrides.isEmpty()) {
-            updateServiceTicket(Map.of(
-                    "ticketId", "RMA-C513775-C012346",
-                    "cid", "C012346",
-                    "status", "RESOLVED",
-                    "owner", "David Kim",
-                    "resolution", "VIP wholesale credit memo reconciled & account retained",
-                    "issueCredit", false
-            ));
-        }
     }
 
     /**
